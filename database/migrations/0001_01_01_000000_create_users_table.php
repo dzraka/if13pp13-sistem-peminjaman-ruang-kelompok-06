@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
-            $table->string('password_hash');
+            $table->string('password');
             $table->enum('role', ['admin', 'mahasiswa']);
             $table->string('nim')->unique()->nullable();
             $table->string('nip')->unique()->nullable();
@@ -23,7 +23,7 @@ return new class extends Migration
                 'magister_manajemen', 'akuntansi', 'ekonomi_syariah', 'manajemen',
                 'manajemen_rekayasa', 'teknik_kimia', 'teknik_logistik', 'teknologi_industri_pertanian',
                 'desain_komunikasi_Visual', 'informatika', 'sistem_informasi',
-            ]);
+            ])->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
