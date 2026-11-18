@@ -22,7 +22,7 @@ return new class extends Migration
             $table->enum('department', [
                 'magister_manajemen', 'akuntansi', 'ekonomi_syariah', 'manajemen',
                 'manajemen_rekayasa', 'teknik_kimia', 'teknik_logistik', 'teknologi_industri_pertanian',
-                'desain_komunikasi_Visual', 'informatika', 'sistem_informasi',
+                'desain_komunikasi_visual', 'informatika', 'sistem_informasi',
             ])->nullable();
             $table->rememberToken();
             $table->timestamps();
