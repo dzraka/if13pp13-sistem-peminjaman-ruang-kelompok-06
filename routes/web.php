@@ -17,7 +17,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/dashboard', function () {
-            return view('/dashboard');
+            return view('dashboard');
         })->name('dashboard');
     });
 
