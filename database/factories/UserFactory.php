@@ -24,22 +24,25 @@ class UserFactory extends Factory
      */
     public function definition(): array
     {
+        $roles = ['admin', 'mahasiswa'];
+        $role = fake()->randomElement($roles);
+
+        $departements = [
+            'magister_manajemen', 'akuntansi', 'ekonomi_syariah', 'manajemen',
+            'manajemen_rekayasa', 'teknik_kimia','teknik_logistik', 'teknologi_industri_pertanian',
+            'desain_komunikasi_visual', 'informatika', 'sistem_informasi'
+        ];
+        $departement = fake()->randomElement($departements);
+
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => $role,
+            'nim' => $role === 'mahasiswa' ? fake()->regexify('[0-9]{10}') : null,
+            'nip' => $role === 'admin' ? fake()->regexify('[0-9]{18}') : null,
+            'department' => $role === 'mahasiswa' ? $departement : null,
             'remember_token' => Str::random(10),
         ];
-    }
-
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
-        ]);
     }
 }
