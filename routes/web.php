@@ -7,9 +7,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (Auth::check()) {
-        return match (Auth::user()->role) {
-            UserRole::Admin => redirect()->route('admin.dashboard'),
-            UserRole::Mahasiswa => redirect()->route('mahasiswa.dashboard'),
+        $role = is_object(Auth::user()->role) && isset(Auth::user()->role->value)
+            ? Auth::user()->role->value
+            : (string) Auth::user()->role;
+
+        return match ($role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'mahasiswa' => redirect()->route('mahasiswa.dashboard'),
         };
     }
 
@@ -23,12 +27,14 @@ Route::middleware(['guest'])->group(function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'adminIndex'])->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('admin.dashboard');
+        })->name('dashboard');
     });
 
     Route::middleware(['role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/dashboard', function () {
-            return view('dashboard');
+            return view('mahasiswa.dashboard');
         })->name('dashboard');
 
         Route::get('/peminjaman/create', function () {

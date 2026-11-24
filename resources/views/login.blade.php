@@ -4,9 +4,9 @@
 <div class="min-h-screen w-full flex flex-col md:flex-row bg-slate-50">
     {{-- Sisi Kiri: Foto Perpustakaan UISI & Banner Info --}}
     <div class="relative hidden md:flex md:w-1/2 lg:w-7/12 bg-slate-900 overflow-hidden items-end p-12">
-        <img 
-            src="{{ asset('images/login-bg.jpg') }}" 
-            alt="Perpustakaan UISI" 
+        <img
+            src="{{ asset('images/login-bg.jpg') }}"
+            alt="Perpustakaan UISI"
             class="absolute inset-0 w-full h-full object-cover object-center filter brightness-90 contrast-105"
         >
         {{-- Gradient Overlay --}}
@@ -32,7 +32,7 @@
         <div class="w-full max-w-md">
             {{-- Card Pembungkus --}}
             <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100 p-8 sm:p-10">
-                
+
                 {{-- Logo & Judul Form --}}
                 <div class="flex items-center gap-3.5 mb-8">
                     <img src="{{ asset('images/logo-uisi.png') }}" alt="Logo UISI" class="h-12 w-auto object-contain">
@@ -65,14 +65,14 @@
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                                 <i class="bi bi-envelope text-sm"></i>
                             </div>
-                            <input 
-                                id="email" 
-                                type="email" 
-                                name="email" 
-                                value="{{ old('email') }}" 
-                                required 
-                                autofocus 
-                                placeholder="nama@student.uisi.ac.id" 
+                            <input
+                                id="email"
+                                type="email"
+                                name="email"
+                                value="{{ old('email') }}"
+                                required
+                                autofocus
+                                placeholder="nama@student.uisi.ac.id"
                                 class="w-full pl-10 pr-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 transition duration-150"
                             >
                         </div>
@@ -91,12 +91,12 @@
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                                 <i class="bi bi-lock text-sm"></i>
                             </div>
-                            <input 
-                                id="password" 
-                                type="password" 
-                                name="password" 
-                                required 
-                                placeholder="••••••••" 
+                            <input
+                                id="password"
+                                type="password"
+                                name="password"
+                                required
+                                placeholder="••••••••"
                                 class="w-full pl-10 pr-10 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-red-500 focus:bg-white focus:ring-4 focus:ring-red-500/10 transition duration-150"
                             >
                             <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
@@ -112,14 +112,14 @@
                         </label>
                     </div>
 
-                    <button 
-                        type="submit" 
+                    <button
+                        type="submit"
                         class="w-full py-3 px-4 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold rounded-xl text-xs shadow-md shadow-red-600/25 transition-all duration-150 flex items-center justify-center gap-2 group cursor-pointer"
                     >
                         <span>Masuk ke Akun</span>
+                        <i class="bi bi-arrow-right text-xs group-hover:translate-x-0.5 transition-transform"></i>
                     </button>
                 </form>
-            </div>
         </div>
     </div>
 </div>
