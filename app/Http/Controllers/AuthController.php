@@ -13,7 +13,7 @@ class AuthController extends Controller
 {
     public function index(): View
     {
-        return view('login');
+        return view('auth.Login');
     }
 
     public function authenticate(LoginRequest $request): RedirectResponse
