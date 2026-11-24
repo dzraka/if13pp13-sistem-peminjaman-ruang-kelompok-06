@@ -53,13 +53,29 @@
         .campus-panel {
             position: relative;
             min-height: 100vh;
-            background:
-                linear-gradient(180deg, rgba(24, 25, 30, 0.08), rgba(24, 25, 30, 0.58)),
-                url('{{ asset('image/Background_UISI.jpg') }}') center center / cover no-repeat;
+            overflow: hidden;
+            background: #8a1d25;
+        }
+
+        .campus-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .campus-panel::after {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(24, 25, 30, 0.08), rgba(24, 25, 30, 0.58));
+            content: "";
         }
 
         .campus-caption {
             position: absolute;
+            z-index: 1;
             right: 34px;
             bottom: 30px;
             left: 34px;
@@ -88,9 +104,21 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
-            width: min(440px, calc(100% - 64px));
+            width: 100%;
             margin: 0 auto;
-            padding: 48px 0;
+            padding: 48px clamp(32px, 5vw, 72px);
+            background: #f7f7f5;
+        }
+
+        .login-form-card {
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 34px;
+            border: 1px solid #e7e7e3;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 16px 45px rgba(38, 40, 44, 0.09);
         }
 
         .brand {
@@ -250,9 +278,15 @@
             }
 
             .form-panel {
-                width: min(460px, calc(100% - 40px));
+                width: 100%;
                 min-height: calc(100vh - 220px);
-                padding: 38px 0 32px;
+                padding: 28px 20px 32px;
+                background: #f7f7f5;
+            }
+
+            .login-form-card {
+                max-width: 460px;
+                padding: 30px;
             }
 
             .brand {
@@ -279,9 +313,14 @@
             }
 
             .form-panel {
-                width: calc(100% - 40px);
+                width: 100%;
                 min-height: calc(100vh - 170px);
-                padding: 30px 0 24px;
+                padding: 24px 16px;
+            }
+
+            .login-form-card {
+                padding: 24px 20px;
+                border-radius: 12px;
             }
 
             .brand {
@@ -306,13 +345,11 @@
     <main class="page-shell">
         <section class="login-card" aria-label="Login portal peminjaman ruang">
             <aside class="campus-panel" aria-label="Universitas Internasional Semen Indonesia">
-                <div class="campus-caption">
-                    <p>Universitas Internasional Semen Indonesia</p>
-                    <h2>Sistem Peminjaman Ruang</h2>
-                </div>
+                <img class="campus-image" src="{{ asset('image/image.png') }}" alt="Gedung Universitas Internasional Semen Indonesia">
             </aside>
 
             <div class="form-panel">
+                <div class="login-form-card">
                 <a class="brand" href="{{ route('login') }}" aria-label="Kembali ke halaman login">
                     <img class="brand-logo" src="{{ asset('image/LogoUisi.png') }}" alt="Logo UISI">
                     <span class="brand-copy">
@@ -366,6 +403,7 @@
 
                     <button class="submit-button" type="submit">Masuk</button>
                 </form>
+                </div>
             </div>
         </section>
     </main>
