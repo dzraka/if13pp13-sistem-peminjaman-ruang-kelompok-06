@@ -1,23 +1,19 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
 use App\UserRole;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request): RedirectResponse {
-    $user = $request->user();
-
-    if (! $user) {
-        return redirect()->route('login');
+Route::get('/', function () {
+    if (Auth::check()) {
+        return match (Auth::user()->role) {
+            UserRole::Admin => redirect()->route('admin.dashboard'),
+            UserRole::Mahasiswa => redirect()->route('mahasiswa.dashboard'),
+        };
     }
 
-    return match ($user->role) {
-        UserRole::Admin => redirect()->route('admin.dashboard'),
-        UserRole::Mahasiswa => redirect()->route('mahasiswa.dashboard'),
-    };
+    return redirect()->route('login');
 })->name('home');
 
 Route::middleware(['guest'])->group(function () {
@@ -31,7 +27,13 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'mahasiswaIndex'])->name('dashboard');
+        Route::get('/dashboard', function () {
+            return view('dashboard');
+        })->name('dashboard');
+
+        Route::get('/peminjaman/create', function () {
+            return view('mahasiswa.peminjaman-form');
+        })->name('peminjaman.create');
     });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
