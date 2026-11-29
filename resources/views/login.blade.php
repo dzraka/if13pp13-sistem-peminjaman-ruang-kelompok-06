@@ -22,7 +22,7 @@
                 Peminjaman Ruang Cepat, Transparan, & Terjadwal
             </h1>
             <p class="text-sm text-slate-200 leading-relaxed font-light">
-                Periksa ketersediaan ruang kelas secara real-time, ajukan booking kegiatan mahasiswa, dan pantau status persetujuan berkala dalam satu sistem terintegrasi UISI.
+            Periksa ketersediaan ruang kelas, ajukan booking kegiatan mahasiswa, dan pantau status persetujuan dalam satu sistem terintegrasi UISI.
             </p>
         </div>
     </div>
@@ -35,7 +35,7 @@
 
                 {{-- Logo & Judul Form --}}
                 <div class="flex items-center gap-3.5 mb-8">
-                    <img src="{{ asset('images/logo-uisi.png') }}" alt="Logo UISI" class="h-12 w-auto object-contain">
+                    <img src="{{ asset('images/logo-uisi.png') }}" alt="Logo UISI" class="h-14 w-14 shrink-0 rounded-xl border border-slate-100 bg-white object-contain p-1">
                     <div>
                         <h2 class="text-xl font-bold text-slate-900 tracking-tight">Selamat Datang</h2>
                         <p class="text-xs text-slate-500 font-normal">Sistem Informasi Peminjaman Ruang UISI</p>
