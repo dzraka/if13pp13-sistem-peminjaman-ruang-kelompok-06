@@ -34,4 +34,9 @@ class User extends Authenticatable
             'department' => Department::class,
         ];
     }
+
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class, 'user_id');
+    }
 }
