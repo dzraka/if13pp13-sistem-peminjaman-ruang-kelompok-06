@@ -1,0 +1,26 @@
+name,location,capacity
+CM - 101 (Lab Komputer 1),kampus_b,40
+CM - 102 (Lab Multimedia 1),kampus_b,30
+CM - 103 (Lab Multimedia 2),kampus_b,40
+CM - 204,kampus_b,60
+CM - 205,kampus_b,60
+CM - 303,kampus_b,30
+CM - Auditorium,kampus_b,160
+CM - 301 (Lab Komputer 3),kampus_b,36
+CM - Lab Virtual,kampus_b,45
+G2 - R2,kampus_a,30
+G2 - R3,kampus_a,30
+G2 - R4,kampus_a,30
+G2 - R5,kampus_a,30
+G2 - R6,kampus_a,30
+G2 - R7,kampus_a,30
+G3 - R1,kampus_a,32
+G3 - R2,kampus_a,40
+G3 - R3 (R. Diskusi),kampus_a,35
+G3 - R4,kampus_a,28
+G4 - R1,kampus_a,60
+G4 - R2,kampus_a,60
+G4 - R3,kampus_a,45
+G4 - R4,kampus_a,45
+G5 - R1,kampus_a,50
+G5 - R2,kampus_a,50

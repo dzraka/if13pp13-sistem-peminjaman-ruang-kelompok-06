@@ -12,7 +12,7 @@ test('halaman utama mengarahkan pengguna ke halaman login', function () {
         ->assertRedirect(route('login'));
 });
 
-test('halaman utama mengarahkan pengguna yang sudah login ke dashboard sesuai peran', function () {
+test('halaman utama menampilkan dashboard pengguna yang sudah login sesuai peran', function () {
     $admin = User::factory()->create([
         'role' => UserRole::Admin->value,
     ]);
@@ -20,13 +20,19 @@ test('halaman utama mengarahkan pengguna yang sudah login ke dashboard sesuai pe
         'role' => UserRole::Mahasiswa->value,
     ]);
 
+    $this->withoutVite();
+
     $this->actingAs($admin)
         ->get('/')
-        ->assertRedirect(route('admin.dashboard'));
+        ->assertOk()
+        ->assertViewIs('dashboard')
+        ->assertViewHas('dashboardBookings', []);
 
     $this->actingAs($mahasiswa)
         ->get('/')
-        ->assertRedirect(route('mahasiswa.dashboard'));
+        ->assertOk()
+        ->assertViewIs('dashboard')
+        ->assertViewHas('dashboardBookings', []);
 });
 
 test('halaman login menampilkan form yang sesuai dengan backend', function () {
@@ -49,7 +55,7 @@ test('mahasiswa dapat login dan masuk ke dashboard mahasiswa', function () {
     $this->post(route('login.attempt'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(route('mahasiswa.dashboard'));
+    ])->assertRedirect(route('home'));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -64,7 +70,7 @@ test('admin dapat login dan masuk ke dashboard admin', function () {
     $this->post(route('login.attempt'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(route('admin.dashboard'));
+    ])->assertRedirect(route('home'));
 
     $this->assertAuthenticatedAs($user);
 });

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
-use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,10 +20,7 @@ class AuthController extends Controller
         if (Auth::attempt($request->validated())) {
             $request->session()->regenerate();
 
-            return match (Auth::user()->role) {
-                UserRole::Admin => redirect()->route('admin.dashboard'),
-                UserRole::Mahasiswa => redirect()->route('mahasiswa.dashboard'),
-            };
+            return redirect()->intended(route('home'));
         }
 
         return back()->withErrors([
