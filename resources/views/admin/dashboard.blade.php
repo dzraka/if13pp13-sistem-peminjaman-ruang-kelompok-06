@@ -1,5 +1,13 @@
 @extends('layouts.dashboard')
 
+@php
+    $reviewQueue = $dashboardBookings;
+    $pendingReviewQueue = array_values(array_filter($reviewQueue, fn ($item) => $item['status'] === 'pending'));
+    $pendingBookingCount = count($pendingReviewQueue);
+    $approvedBookingCount = count(array_filter($reviewQueue, fn ($item) => $item['status'] === 'approved'));
+    $rejectedBookingCount = count(array_filter($reviewQueue, fn ($item) => $item['status'] === 'rejected'));
+@endphp
+
 @section('sidebar-menu')
     <a href="#overview" class="is-active" aria-current="page">
         <i class="bi bi-grid" aria-hidden="true"></i>
@@ -8,7 +16,7 @@
     <a href="#approvals">
         <i class="bi bi-inbox" aria-hidden="true"></i>
         <span>Persetujuan pengajuan</span>
-        <span class="menu-count" data-pending-menu>3</span>
+        <span class="menu-count" data-pending-menu>{{ $pendingBookingCount }}</span>
     </a>
     <a href="#schedule">
         <i class="bi bi-calendar-week" aria-hidden="true"></i>
@@ -21,59 +29,6 @@
 @endsection
 
 @section('content')
-@php
-    $reviewQueue = [
-        [
-            'student' => 'Aditya Pratama',
-            'nim' => '2023010101',
-            'department' => 'Informatika',
-            'activity' => 'Workshop UX/UI Dasar',
-            'room' => 'Ruang A-201',
-            'date' => '30 Nov 2026',
-            'time' => '09.00–12.00',
-            'participants' => '30 orang',
-            'status' => 'pending',
-            'document' => 'surat-workshop-ux.pdf',
-            'date_iso' => '2026-11-30',
-            'start_time' => '09:00',
-            'end_time' => '12:00',
-            'submitted_at' => '2026-11-27T08:15:00',
-        ],
-        [
-            'student' => 'Nadia Putri',
-            'nim' => '2023010128',
-            'department' => 'Sistem Informasi',
-            'activity' => 'Rapat Himpunan Mahasiswa',
-            'room' => 'Ruang B-301',
-            'date' => '01 Des 2026',
-            'time' => '13.00–15.00',
-            'participants' => '25 orang',
-            'status' => 'pending',
-            'document' => 'proposal-rapat-hima.pdf',
-            'date_iso' => '2026-11-30',
-            'start_time' => '09:00',
-            'end_time' => '12:00',
-            'submitted_at' => '2026-11-27T08:28:00',
-        ],
-        [
-            'student' => 'Rizky Maulana',
-            'nim' => '2023010250',
-            'department' => 'Manajemen Rekayasa',
-            'activity' => 'Diskusi Proyek Akhir',
-            'room' => 'Ruang A-102',
-            'date' => '02 Des 2026',
-            'time' => '10.00–12.00',
-            'participants' => '8 orang',
-            'status' => 'pending',
-            'document' => 'surat-kegiatan.pdf',
-            'date_iso' => '2026-12-01',
-            'start_time' => '13:00',
-            'end_time' => '15:00',
-            'submitted_at' => '2026-11-27T08:44:00',
-        ],
-    ];
-@endphp
-
 <section class="dashboard-view page-content-stack" data-dashboard-view="overview" aria-labelledby="admin-dashboard-title">
     <header class="page-heading">
         <div>
@@ -93,7 +48,7 @@
                 <span class="stat-card-label">Menunggu persetujuan</span>
                 <span class="stat-card-icon" style="--tint:#fff7e9;--tone:#ae751e"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value" data-stat-pending>3</strong>
+            <strong class="stat-card-value" data-stat-pending>{{ $pendingBookingCount }}</strong>
             <span class="stat-card-footnote">Pengajuan baru yang perlu ditinjau</span>
         </article>
         <article class="stat-card">
@@ -101,16 +56,16 @@
                 <span class="stat-card-label">Perlu pemeriksaan dokumen</span>
                 <span class="stat-card-icon" style="--tint:#edf4ff;--tone:#4774aa"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value">2</strong>
+            <strong class="stat-card-value">{{ $pendingBookingCount }}</strong>
             <span class="stat-card-footnote">Periksa jadwal dan dokumen pendukung</span>
         </article>
         <article class="stat-card">
             <div class="stat-card-top">
-                <span class="stat-card-label">Disetujui bulan ini</span>
+                <span class="stat-card-label">Pengajuan disetujui</span>
                 <span class="stat-card-icon" style="--tint:#eaf7ef;--tone:#318465"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value">8</strong>
-            <span class="stat-card-footnote">Jumlah pengajuan yang disetujui bulan ini</span>
+            <strong class="stat-card-value">{{ $approvedBookingCount }}</strong>
+            <span class="stat-card-footnote">Jumlah total pengajuan yang disetujui</span>
         </article>
     </div>
 
@@ -134,18 +89,18 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (array_slice($reviewQueue, 0, 3) as $item)
+                        @foreach (array_slice($pendingReviewQueue, 0, 3) as $item)
                             <tr>
                                 <td><span class="cell-main"><strong>{{ $item['student'] }}</strong><small>{{ $item['nim'] }} · {{ $item['department'] }}</small></span></td>
-                                <td><span class="cell-main"><strong>{{ $item['activity'] }}</strong><small>{{ $item['room'] }} · {{ $item['participants'] }}</small></span></td>
+                                <td><span class="cell-main"><strong>{{ $item['activity'] }}</strong><small>{{ $item['room'] }} · {{ $item['participants_admin'] }}</small></span></td>
                                 <td><span class="cell-main"><strong>{{ $item['date'] }}</strong><small>{{ $item['time'] }} WIB</small></span></td>
-                                <td><span class="status {{ $item['status'] }}">{{ $item['status'] === 'pending' ? 'Menunggu' : 'Verifikasi' }}</span></td>
+                                <td><span class="status {{ $item['status'] }}">{{ $item['status_label'] }}</span></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-            <div class="table-footer"><p>3 antrean</p></div>
+            <div class="table-footer"><p>{{ $pendingBookingCount }} antrean</p></div>
         </section>
 
         <section class="surface-card">
@@ -192,17 +147,17 @@
     <div class="stats-grid" aria-label="Ringkasan antrean persetujuan">
         <article class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Menunggu tinjauan</span><span class="stat-card-icon" style="--tint:#fff7e9;--tone:#ae751e"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span></div>
-            <strong class="stat-card-value" data-approval-pending>3</strong>
+            <strong class="stat-card-value" data-approval-pending>{{ $pendingBookingCount }}</strong>
             <span class="stat-card-footnote">Periksa berdasarkan waktu masuk per ruang dan jadwal.</span>
         </article>
         <article class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Sedang diverifikasi</span><span class="stat-card-icon" style="--tint:#edf4ff;--tone:#4774aa"><i class="bi bi-search" aria-hidden="true"></i></span></div>
-            <strong class="stat-card-value">1</strong>
+            <strong class="stat-card-value">0</strong>
             <span class="stat-card-footnote">Pastikan jadwal dan dokumen sesuai.</span>
         </article>
         <article class="stat-card">
             <div class="stat-card-top"><span class="stat-card-label">Catatan pemeriksaan</span><span class="stat-card-icon" style="--tint:#fff1f1;--tone:#bd2634"><i class="bi bi-info-circle" aria-hidden="true"></i></span></div>
-            <strong class="stat-card-value">2</strong>
+            <strong class="stat-card-value">{{ $rejectedBookingCount }}</strong>
             <span class="stat-card-footnote">Pastikan jadwal dan dokumen sesuai.</span>
         </article>
     </div>
@@ -225,6 +180,7 @@
                         <option value="pending">Menunggu</option>
                         <option value="approved">Disetujui</option>
                         <option value="rejected">Ditolak</option>
+                        <option value="cancelled">Dibatalkan</option>
                     </select>
                 </label>
             </form>
@@ -247,7 +203,7 @@
                             data-search="{{ \Illuminate\Support\Str::lower($item['student'].' '.$item['activity'].' '.$item['room'].' '.$item['nim']) }}"
                             data-status="{{ $item['status'] }}"
                             data-request-row
-                            data-request-id="{{ $index + 1 }}"
+                            data-request-id="{{ $item['id'] }}"
                             data-room="{{ $item['room'] }}"
                             data-date="{{ $item['date_iso'] }}"
                             data-start="{{ $item['start_time'] }}"
@@ -258,22 +214,18 @@
                                 <span class="cell-main">
                                     <strong>{{ $item['student'] }}</strong>
                                     <small>{{ $item['nim'] }} · {{ $item['department'] }}</small>
-                                    <small>{{ $item['activity'] }} · {{ $item['participants'] }}</small>
+                                    <small>{{ $item['activity'] }} · {{ $item['participants_admin'] }}</small>
                                     <small>Masuk {{ \Illuminate\Support\Carbon::parse($item['submitted_at'])->format('d M Y · H.i') }}</small>
                                 </span>
                             </td>
                             <td><span class="cell-main"><strong>{{ $item['room'] }}</strong><small>{{ $item['date'] }} · {{ $item['time'] }} WIB</small></span></td>
                             <td>
-                                <button
-                                    class="btn-quiet"
-                                    type="button"
-                                    data-open-details
-                                    data-title="Dokumen pendukung"
-                                    data-details="{{ $item['document'] }}|Dokumen pendukung: {{ $item['document'] }}|Nama kegiatan: {{ $item['activity'] }}|Pemohon: {{ $item['student'] }} · {{ $item['nim'] }}"
-                                ><i class="bi bi-file-earmark-text" aria-hidden="true"></i> {{ $item['document'] }}</button>
+                                <a class="btn-quiet" href="{{ route('admin.bookings.document', $item['id']) }}">
+                                    <i class="bi bi-file-earmark-text" aria-hidden="true"></i> {{ $item['document'] }}
+                                </a>
                             </td>
                             <td>
-                                <span class="status {{ $item['status'] }}">{{ $item['status'] === 'pending' ? 'Pengajuan' : ($item['status'] === 'approved' ? 'Diterima' : 'Ditolak') }}</span>
+                                <span class="status {{ $item['status'] }}">{{ $item['status_label'] }}</span>
                                 <small class="cell-secondary" data-rejection-reason></small>
                             </td>
                             <td>
@@ -299,7 +251,7 @@
             </table>
         </div>
         <div class="table-footer">
-            <p id="approval-result-count">Menampilkan 3 pengajuan</p>
+            <p id="approval-result-count">Menampilkan {{ count($reviewQueue) }} pengajuan</p>
             <p>Halaman 1 dari 1</p>
         </div>
     </section>

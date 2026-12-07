@@ -7,6 +7,15 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class BookingRequest extends FormRequest
 {
+    protected function getRedirectUrl(): string
+    {
+        if (! $this->isMethod('POST')) {
+            return parent::getRedirectUrl();
+        }
+
+        return route('mahasiswa.dashboard').'#booking';
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -29,7 +38,7 @@ class BookingRequest extends FormRequest
         }
 
         return [
-            'room_id' => ['required', 'integer', 'exists:rooms,id'],
+            'room_id' => ['required', 'integer', 'exists:rooms,id,status,active'],
             'activity_name' => ['required', 'string', 'max:120'],
             'activity_description' => ['required', 'string', 'max:2000'],
             'start_date' => ['required', 'date_format:Y-m-d'],
@@ -37,7 +46,9 @@ class BookingRequest extends FormRequest
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => $endTimeRules,
             'participant_count' => ['required', 'integer', 'min:1', 'max:300'],
-            'document' => ['required', 'file', 'mimes:pdf,doc,docx'],
+            'document' => $this->isMethod('PUT')
+                ? ['sometimes', 'nullable', 'file', 'mimes:pdf,doc,docx']
+                : ['required', 'file', 'mimes:pdf,doc,docx'],
             'applicant_note' => ['nullable', 'string', 'max:1000'],
         ];
     }

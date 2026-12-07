@@ -26,52 +26,11 @@
 
 @section('content')
 @php
-    $studentName = Auth::user()?->name ?? 'Mahasiswa';
-    $studentBookings = [
-        [
-            'activity' => 'Workshop UX/UI Dasar',
-            'room' => 'Ruang A-201',
-            'date' => '30 Nov 2026',
-            'time' => '09.00–12.00',
-            'participants' => '30 peserta',
-            'status' => 'pending',
-            'status_label' => 'Pengajuan',
-            'description' => 'Workshop pengenalan UX research dan dasar antarmuka untuk anggota komunitas desain.',
-            'date_iso' => '2026-11-30',
-            'start_time' => '09:00',
-            'end_time' => '12:00',
-            'requested_at' => '2026-11-27T08:15:00',
-        ],
-        [
-            'activity' => 'Diskusi Proyek Akhir',
-            'room' => 'Ruang A-102',
-            'date' => '27 Nov 2026',
-            'time' => '10.00–12.00',
-            'participants' => '8 peserta',
-            'status' => 'approved',
-            'status_label' => 'Disetujui',
-            'description' => 'Diskusi kelompok dan konsultasi progres tugas akhir.',
-            'date_iso' => '2026-11-27',
-            'start_time' => '10:00',
-            'end_time' => '12:00',
-            'requested_at' => '2026-11-26T14:20:00',
-        ],
-        [
-            'activity' => 'Rapat Himpunan Mahasiswa',
-            'room' => 'Ruang B-301',
-            'date' => '18 Nov 2026',
-            'time' => '13.00–15.00',
-            'participants' => '25 peserta',
-            'status' => 'rejected',
-            'status_label' => 'Ditolak',
-            'description' => 'Rapat koordinasi program kerja Himpunan Mahasiswa Sistem Informasi.',
-            'rejection_reason' => 'Dokumen kegiatan belum menjelaskan kebutuhan penggunaan ruang.',
-            'date_iso' => '2026-11-18',
-            'start_time' => '13:00',
-            'end_time' => '15:00',
-            'requested_at' => '2026-11-16T10:05:00',
-        ],
-    ];
+    $studentName = $user->name;
+    $studentBookings = $dashboardBookings;
+    $studentBookingCount = count($studentBookings);
+    $studentPendingCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'pending'));
+    $studentApprovedCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'approved'));
 
     $roomCatalog = [
         ['name' => 'Ruang A-201', 'building' => 'Gedung A · Lantai 2', 'capacity' => '40 orang', 'facilities' => 'Proyektor · Papan tulis · AC'],
@@ -115,15 +74,15 @@
                 <span class="stat-card-label">Total pengajuan</span>
                 <span class="stat-card-icon" style="--tint:#fff1f1;--tone:#bd2634"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value" data-student-total>3</strong>
-            <span class="stat-card-footnote">Pengajuan pada semester ini</span>
+            <strong class="stat-card-value" data-student-total>{{ $studentBookingCount }}</strong>
+            <span class="stat-card-footnote">Semua pengajuan tercatat</span>
         </article>
         <article class="stat-card">
             <div class="stat-card-top">
                 <span class="stat-card-label">Menunggu persetujuan</span>
                 <span class="stat-card-icon" style="--tint:#fff7e9;--tone:#ae751e"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value" data-student-pending>1</strong>
+            <strong class="stat-card-value" data-student-pending>{{ $studentPendingCount }}</strong>
             <span class="stat-card-footnote">Sedang menunggu tinjauan admin</span>
         </article>
         <article class="stat-card">
@@ -131,7 +90,7 @@
                 <span class="stat-card-label">Disetujui</span>
                 <span class="stat-card-icon" style="--tint:#eaf7ef;--tone:#318465"><i class="bi bi-check2" aria-hidden="true"></i></span>
             </div>
-            <strong class="stat-card-value" data-student-approved>1</strong>
+            <strong class="stat-card-value" data-student-approved>{{ $studentApprovedCount }}</strong>
             <span class="stat-card-footnote">Kegiatan yang sudah dikonfirmasi</span>
         </article>
     </div>
@@ -175,7 +134,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="table-footer"><p>3 pengajuan</p></div>
+            <div class="table-footer"><p>{{ $studentBookingCount }} pengajuan</p></div>
         </section>
 
         <aside class="stack">
@@ -219,7 +178,9 @@
         <a class="btn-secondary" href="#dashboard" data-view-link="dashboard"><i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali</a>
     </header>
 
-    <form class="surface-card" data-preview-form data-local-booking-form>
+    <form class="surface-card" method="POST" action="{{ route('mahasiswa.peminjaman.store') }}" enctype="multipart/form-data" data-booking-form>
+        @csrf
+        <input type="hidden" name="end_date" value="{{ old('end_date', old('start_date')) }}">
         <div class="surface-header">
             <div>
                 <h2>Informasi kegiatan</h2>
@@ -227,44 +188,54 @@
             </div>
             <span class="table-count">Langkah 1 dari 1</span>
         </div>
+        @if ($errors->any())
+            <div class="notice-card" role="alert" data-booking-errors>
+                <strong>Pengajuan belum dapat dikirim.</strong>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <div class="surface-body page-content-stack">
             <div class="field-grid">
                 <div class="field field-full">
                     <label for="activity-name">Nama kegiatan *</label>
-                    <input class="control" id="activity-name" name="activity_name" type="text" placeholder="Masukkan nama kegiatan" required maxlength="120">
+                    <input class="control" id="activity-name" name="activity_name" type="text" placeholder="Masukkan nama kegiatan" value="{{ old('activity_name') }}" required maxlength="120">
                 </div>
                 <div class="field">
                     <label for="activity-room">Pilihan ruangan *</label>
-                    <select class="control-select" id="activity-room" name="room" required>
+                    <select class="control-select" id="activity-room" name="room_id" required>
                         <option value="">Pilih ruangan</option>
-                        @foreach ($roomCatalog as $room)
-                            <option value="{{ $room['name'] }}">{{ $room['name'] }} · {{ $room['capacity'] }}</option>
+                        @foreach ($rooms as $room)
+                            <option value="{{ $room->id }}" data-room-name="{{ $room->name }}" @selected(old('room_id') == $room->id)>{{ $room->name }} · {{ $room->capacity }} orang</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="field">
                     <label for="participant-count">Jumlah peserta *</label>
-                    <input class="control" id="participant-count" name="participant_count" type="number" min="1" max="500" placeholder="Masukkan jumlah peserta" required>
+                    <input class="control" id="participant-count" name="participant_count" type="number" min="1" max="300" placeholder="Masukkan jumlah peserta" value="{{ old('participant_count') }}" required>
                 </div>
                 <div class="field">
                     <label for="start-date">Tanggal mulai *</label>
-                    <input class="control" id="start-date" name="start_date" type="date" required>
+                    <input class="control" id="start-date" name="start_date" type="date" value="{{ old('start_date') }}" required>
                 </div>
                 <div class="field">
                     <label for="start-time">Waktu mulai *</label>
-                    <input class="control" id="start-time" name="start_time" type="time" required>
+                    <input class="control" id="start-time" name="start_time" type="time" value="{{ old('start_time') }}" required>
                 </div>
                 <div class="field">
                     <label for="end-time">Waktu selesai *</label>
-                    <input class="control" id="end-time" name="end_time" type="time" required>
+                    <input class="control" id="end-time" name="end_time" type="time" value="{{ old('end_time') }}" required>
                 </div>
                 <div class="field field-full">
                     <label for="activity-description">Deskripsi kegiatan *</label>
-                    <textarea class="control-textarea" id="activity-description" name="activity_description" placeholder="Jelaskan tujuan dan rangkaian kegiatan." required maxlength="2000"></textarea>
+                    <textarea class="control-textarea" id="activity-description" name="activity_description" placeholder="Jelaskan tujuan dan rangkaian kegiatan." required maxlength="2000">{{ old('activity_description') }}</textarea>
                 </div>
                 <div class="field field-full">
                     <label for="applicant-note">Catatan tambahan</label>
-                    <textarea class="control-textarea" id="applicant-note" name="applicant_note" placeholder="Tambahkan kebutuhan atau informasi lain (opsional)." maxlength="1000"></textarea>
+                    <textarea class="control-textarea" id="applicant-note" name="applicant_note" placeholder="Tambahkan kebutuhan atau informasi lain (opsional)." maxlength="1000">{{ old('applicant_note') }}</textarea>
                 </div>
                 <div class="field field-full">
                     <label for="supporting-document">Dokumen pendukung *</label>
@@ -419,6 +390,10 @@
         <a class="btn-primary" href="#booking" data-view-link="booking"><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajukan ruangan</a>
     </header>
 
+    @if (session('success'))
+        <div class="notice-card" role="status">{{ session('success') }}</div>
+    @endif
+
     <section class="surface-card">
         <div class="surface-header">
             <div>
@@ -457,7 +432,7 @@
                 <tbody>
                     @foreach ($studentBookings as $booking)
                         <tr data-search="{{ \Illuminate\Support\Str::lower($booking['activity'].' '.$booking['room'].' '.$booking['date']) }}" data-status="{{ $booking['status'] }}" data-request-row data-room="{{ $booking['room'] }}" data-date="{{ $booking['date_iso'] }}" data-start="{{ $booking['start_time'] }}" data-end="{{ $booking['end_time'] }}">
-                            <td><span class="cell-main"><strong>{{ $booking['activity'] }}</strong><small>Diajukan pada November 2026</small></span></td>
+                            <td><span class="cell-main"><strong>{{ $booking['activity'] }}</strong><small>Diajukan pada {{ \Illuminate\Support\Carbon::parse($booking['submitted_at'])->locale('id')->translatedFormat('d M Y') }}</small></span></td>
                             <td><span class="cell-main"><strong>{{ $booking['room'] }}</strong><small>{{ $booking['date'] }} · {{ $booking['time'] }} WIB</small></span></td>
                             <td>{{ $booking['participants'] }}</td>
                             <td><span class="status {{ $booking['status'] }}">{{ $booking['status_label'] }}</span></td>
@@ -472,7 +447,11 @@
                             </td>
                             <td>
                                 @if ($booking['status'] === 'pending')
-                                    <button class="btn-quiet" type="button" data-cancel-request>Batalkan</button>
+                                    <form method="POST" action="{{ route('mahasiswa.peminjaman.destroy', $booking['id']) }}" style="display:inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="btn-quiet" type="submit">Batalkan</button>
+                                    </form>
                                 @else
                                     <span class="cell-secondary">—</span>
                                 @endif
@@ -486,7 +465,7 @@
             </table>
         </div>
         <div class="table-footer">
-            <p id="student-history-count">Menampilkan 3 pengajuan</p>
+            <p id="student-history-count">Menampilkan {{ $studentBookingCount }} pengajuan</p>
             <p>Halaman 1 dari 1</p>
         </div>
     </section>
@@ -526,17 +505,11 @@
 
 <script>
     (() => {
-        const form = document.querySelector('[data-local-booking-form]');
-        const historyBody = document.querySelector('#student-history-table tbody');
-        const availabilityBody = document.querySelector('#availability-table tbody');
+        const form = document.querySelector('[data-booking-form]');
         const notifications = document.getElementById('student-notifications');
         const notificationCount = document.querySelector('[data-notification-count]');
         const emptyAvailability = document.querySelector('[data-availability-empty]');
         let availabilityRows = [...document.querySelectorAll('[data-availability-row]')];
-
-        const emitToast = (message) => {
-            document.dispatchEvent(new CustomEvent('dashboard-toast', { detail: message }));
-        };
 
         const updateAvailability = () => {
             const date = document.querySelector('[data-availability-date]').value;
@@ -554,81 +527,26 @@
             emptyAvailability.hidden = visible !== 0;
         };
 
-        const setNotificationEmptyState = () => {
-            document.getElementById('notifications-empty').hidden = notifications.querySelectorAll('[data-notification]').length !== 0;
-        };
-
-        const addNotification = (title, details) => {
-            const item = document.createElement('article');
-            item.className = 'activity-item';
-            item.dataset.notification = '';
-            item.dataset.unread = 'true';
-            const icon = document.createElement('span');
-            icon.className = 'activity-icon';
-            const iconElement = document.createElement('i');
-            iconElement.className = 'bi bi-bell';
-            iconElement.setAttribute('aria-hidden', 'true');
-            icon.append(iconElement);
-            const copy = document.createElement('span');
-            copy.className = 'activity-copy';
-            const heading = document.createElement('strong');
-            heading.textContent = title;
-            const description = document.createElement('small');
-            description.textContent = details;
-            copy.append(heading, description);
-            const readButton = document.createElement('button');
-            readButton.className = 'btn-quiet';
-            readButton.type = 'button';
-            readButton.dataset.markRead = '';
-            readButton.textContent = 'Tandai dibaca';
-            item.append(icon, copy, readButton);
-            notifications.prepend(item);
-            notificationCount.textContent = String(Number(notificationCount.textContent) + 1);
-            setNotificationEmptyState();
-        };
-
-        const makeAvailabilityRow = (room, date, start, end) => {
-            const row = document.createElement('tr');
-            row.dataset.availabilityRow = '';
-            row.dataset.search = `${room} ${start} ${end}`.toLocaleLowerCase();
-            row.dataset.room = room;
-            row.dataset.date = date;
-            row.dataset.start = start;
-            row.dataset.end = end;
-            row.dataset.status = 'pending';
-            const roomCell = document.createElement('td');
-            roomCell.textContent = room;
-            const scheduleCell = document.createElement('td');
-            const dateLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-                .format(new Date(`${date}T00:00:00`));
-            scheduleCell.textContent = `${dateLabel} · ${start}–${end}`;
-            const statusCell = document.createElement('td');
-            const status = document.createElement('span');
-            status.className = 'status pending';
-            status.textContent = 'Pengajuan';
-            statusCell.append(status);
-            const actionCell = document.createElement('td');
-            const pickButton = document.createElement('button');
-            pickButton.className = 'btn-quiet';
-            pickButton.type = 'button';
-            pickButton.textContent = 'Jadwal dipilih';
-            pickButton.disabled = true;
-            actionCell.append(pickButton);
-            row.append(roomCell, scheduleCell, statusCell, actionCell);
-            availabilityBody.insertBefore(row, emptyAvailability);
-            availabilityRows.push(row);
-            updateAvailability();
-            return row;
-        };
-
         document.querySelectorAll('[data-availability-date], [data-availability-room], [data-availability-search]')
             .forEach((input) => input.addEventListener(input.type === 'search' ? 'input' : 'change', updateAvailability));
         updateAvailability();
 
+        const setRoomSelection = (roomName) => {
+            const option = [...form.elements.room_id.options].find((item) => item.dataset.roomName === roomName);
+            form.elements.room_id.value = option?.value || '';
+        };
+        const syncEndDate = () => {
+            form.elements.end_date.value = form.elements.start_date.value;
+        };
+
+        form.elements.start_date.addEventListener('change', syncEndDate);
+        syncEndDate();
+
         document.querySelectorAll('[data-select-request]').forEach((button) => {
             button.addEventListener('click', () => {
-                form.elements.room.value = button.dataset.room;
+                setRoomSelection(button.dataset.room);
                 form.elements.start_date.value = button.dataset.date;
+                syncEndDate();
                 form.elements.start_time.value = button.dataset.start;
                 form.elements.end_time.value = button.dataset.end;
                 document.querySelector('.dashboard-menu a[href="#booking"]').click();
@@ -638,7 +556,7 @@
 
         document.querySelectorAll('[data-select-room]').forEach((button) => {
             button.addEventListener('click', () => {
-                form.elements.room.value = button.dataset.selectRoom;
+                setRoomSelection(button.dataset.selectRoom);
                 document.querySelector('.dashboard-menu a[href="#booking"]').click();
                 document.getElementById('activity-name').focus();
             });
@@ -658,116 +576,6 @@
         [startTimeInput, endTimeInput].forEach((input) => {
             input.addEventListener('input', validateTimeOrder);
             input.addEventListener('change', validateTimeOrder);
-        });
-
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const date = form.elements.start_date.value;
-            const startTime = form.elements.start_time.value;
-            const endTime = form.elements.end_time.value;
-            const room = form.elements.room.value;
-            validateTimeOrder();
-            if (!form.reportValidity()) {
-                return;
-            }
-
-            const blockedOverlap = availabilityRows.find((row) => ['approved', 'class'].includes(row.dataset.status)
-                && row.dataset.room === room
-                && row.dataset.date === date
-                && startTime < row.dataset.end
-                && endTime > row.dataset.start);
-            if (blockedOverlap) {
-                emitToast(blockedOverlap.dataset.status === 'class'
-                    ? 'Jadwal bertabrakan dengan kelas reguler. Pilih jadwal lain.'
-                    : 'Jadwal bertabrakan dengan ruangan yang sudah dipinjam. Pilih jadwal lain.');
-                return;
-            }
-
-            const values = new FormData(form);
-            const activity = String(values.get('activity_name')).trim();
-            const participants = `${values.get('participant_count')} peserta`;
-            const dateLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-                .format(new Date(`${date}T00:00:00`));
-            const timeLabel = `${startTime.replace(':', '.')}–${endTime.replace(':', '.')}`;
-            const row = document.createElement('tr');
-            row.dataset.search = `${activity} ${room} ${dateLabel}`.toLocaleLowerCase();
-            row.dataset.status = 'pending';
-            row.dataset.requestRow = '';
-            row.dataset.room = room;
-            row.dataset.date = date;
-            row.dataset.start = startTime;
-            row.dataset.end = endTime;
-            const activityCell = document.createElement('td');
-            const activityContent = document.createElement('span');
-            activityContent.className = 'cell-main';
-            const activityName = document.createElement('strong');
-            activityName.textContent = activity;
-            const submitted = document.createElement('small');
-            submitted.textContent = 'Baru saja diajukan';
-            activityContent.append(activityName, submitted);
-            activityCell.append(activityContent);
-            const scheduleCell = document.createElement('td');
-            const scheduleContent = document.createElement('span');
-            scheduleContent.className = 'cell-main';
-            const roomName = document.createElement('strong');
-            roomName.textContent = room;
-            const schedule = document.createElement('small');
-            schedule.textContent = `${dateLabel} · ${timeLabel} WIB`;
-            scheduleContent.append(roomName, schedule);
-            scheduleCell.append(scheduleContent);
-            const participantsCell = document.createElement('td');
-            participantsCell.textContent = participants;
-            const statusCell = document.createElement('td');
-            const status = document.createElement('span');
-            status.className = 'status pending';
-            status.textContent = 'Pengajuan';
-            statusCell.append(status);
-            const detailCell = document.createElement('td');
-            detailCell.textContent = '—';
-            const actionCell = document.createElement('td');
-            const cancelButton = document.createElement('button');
-            cancelButton.className = 'btn-quiet';
-            cancelButton.type = 'button';
-            cancelButton.dataset.cancelRequest = '';
-            cancelButton.textContent = 'Batalkan';
-            actionCell.append(cancelButton);
-            row.append(activityCell, scheduleCell, participantsCell, statusCell, detailCell, actionCell);
-            historyBody.insertBefore(row, historyBody.querySelector('[data-filter-empty]'));
-            makeAvailabilityRow(room, date, startTime, endTime);
-            document.querySelector('[data-student-total]').textContent = String(Number(document.querySelector('[data-student-total]').textContent) + 1);
-            document.querySelector('[data-student-pending]').textContent = String(Number(document.querySelector('[data-student-pending]').textContent) + 1);
-            addNotification('Pengajuan masuk antrean', `${activity} · ${room} · ${dateLabel}, ${timeLabel}`);
-            form.reset();
-            emitToast('Pengajuan ditambahkan ke antrean.');
-            document.querySelector('.dashboard-menu a[href="#history"]').click();
-        });
-
-        historyBody.addEventListener('click', (event) => {
-            const button = event.target.closest('[data-cancel-request]');
-            const row = button?.closest('[data-request-row]');
-            if (!row || row.dataset.status !== 'pending') {
-                return;
-            }
-
-            row.dataset.status = 'cancelled';
-            row.querySelector('.status').className = 'status cancelled';
-            row.querySelector('.status').textContent = 'Dibatalkan';
-            button.remove();
-            document.querySelector('[data-student-pending]').textContent = String(Math.max(0, Number(document.querySelector('[data-student-pending]').textContent) - 1));
-            const matchingSlot = availabilityRows.find((slot) => slot.dataset.room === row.dataset.room
-                && slot.dataset.date === row.dataset.date
-                && slot.dataset.start === row.dataset.start
-                && slot.dataset.end === row.dataset.end
-                && slot.dataset.status === 'pending');
-            if (matchingSlot) {
-                matchingSlot.dataset.status = 'cancelled';
-                matchingSlot.querySelector('.status').className = 'status cancelled';
-                matchingSlot.querySelector('.status').textContent = 'Dibatalkan';
-                matchingSlot.querySelector('button')?.remove();
-                matchingSlot.cells[3].textContent = '—';
-            }
-            addNotification('Pengajuan dibatalkan', row.querySelector('.cell-main strong').textContent);
-            emitToast('Pengajuan dibatalkan.');
         });
 
         notifications.addEventListener('click', (event) => {
