@@ -6,6 +6,7 @@ use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
 use App\Models\Room;
 use App\UserRole;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,12 +30,61 @@ class BookingController extends Controller
         return view('form-peminjaman', compact('rooms'));
     }
 
-    public function downloadDocument(Booking $booking): StreamedResponse
+    public function downloadDocument(Request $request, Booking $booking): StreamedResponse
     {
+        $this->ensureCanView($request, $booking);
+
         $disk = Storage::disk('local');
         abort_unless($disk->exists($booking->document_path), 404);
 
         return $disk->download($booking->document_path, basename($booking->document_path));
+    }
+
+    public function show(Request $request, Booking $booking): JsonResponse
+    {
+        $this->ensureCanView($request, $booking);
+        $booking->load(['room', 'user']);
+
+        return response()->json([
+            'id' => $booking->id,
+            'activity_name' => $booking->activity_name,
+            'activity_description' => $booking->activity_description,
+            'room' => [
+                'id' => $booking->room?->id,
+                'name' => $booking->room?->name,
+                'location' => $booking->room?->location,
+                'capacity' => $booking->room?->capacity,
+            ],
+            'start_date' => $booking->start_date,
+            'end_date' => $booking->end_date,
+            'start_time' => substr((string) $booking->start_time, 0, 5),
+            'end_time' => substr((string) $booking->end_time, 0, 5),
+            'participant_count' => $booking->participant_count,
+            'status' => $booking->status,
+            'rejection_note' => $booking->rejection_note,
+            'document_name' => basename($booking->document_path),
+        ]);
+    }
+
+    public function statusHistory(Request $request, Booking $booking): JsonResponse
+    {
+        $this->ensureCanView($request, $booking);
+
+        $histories = $booking->statusHistories()
+            ->with('changedBy')
+            ->get()
+            ->map(fn ($history): array => [
+                'id' => $history->id,
+                'previous_status' => $history->prev_status,
+                'new_status' => $history->new_status,
+                'changed_by' => $history->changedBy?->name,
+                'changed_at' => $history->created_at->toIso8601String(),
+            ]);
+
+        return response()->json([
+            'booking_id' => $booking->id,
+            'histories' => $histories,
+        ]);
     }
 
     public function store(BookingRequest $request): RedirectResponse
@@ -48,11 +98,20 @@ class BookingController extends Controller
 
         unset($validated['document']);
 
-        Booking::create([
-            ...$validated,
-            'user_id' => $request->user()->getAuthIdentifier(),
-            'document_path' => $documentPath,
-        ]);
+        DB::transaction(function () use ($validated, $documentPath, $request): void {
+            $booking = Booking::create([
+                ...$validated,
+                'user_id' => $request->user()->getAuthIdentifier(),
+                'document_path' => $documentPath,
+            ]);
+
+            $this->recordStatusHistory(
+                $booking->id,
+                $request->user()->getAuthIdentifier(),
+                null,
+                'pending'
+            );
+        });
 
         return redirect()->to(route('mahasiswa.dashboard').'#history')->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
@@ -165,6 +224,18 @@ class BookingController extends Controller
         );
 
         abort_unless($booking->status === 'pending', 403, 'Hanya pengajuan pending yang dapat diubah atau dibatalkan.');
+    }
+
+    private function ensureCanView(Request $request, Booking $booking): void
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null
+                && ($user->role === UserRole::Admin
+                    || (string) $booking->user_id === (string) $user->getAuthIdentifier()),
+            403
+        );
     }
 
     private function hasScheduleOverlap(Booking $first, Booking $second): bool
