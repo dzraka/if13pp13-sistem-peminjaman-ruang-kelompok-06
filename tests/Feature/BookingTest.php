@@ -181,3 +181,229 @@ test('admin can download a booking document from private storage', function () {
         ->get(route('admin.bookings.document', $bookingId))
         ->assertForbidden();
 });
+
+test('booking rejects overlapping schedule and over capacity participants', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 30,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('bookings')->insert([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Kegiatan awal',
+        'activity_description' => 'Kegiatan yang sudah mengisi jadwal.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'approved',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    Storage::fake('local');
+
+    $this->actingAs($student)->post(route('mahasiswa.peminjaman.store'), [
+        'room_id' => $roomId,
+        'activity_name' => 'Kegiatan bentrok',
+        'activity_description' => 'Mencoba meminta jadwal bentrok.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '10:00',
+        'end_time' => '13:00',
+        'participant_count' => 31,
+        'document' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
+    ])->assertRedirect(route('mahasiswa.dashboard').'#booking')
+        ->assertSessionHasErrors(['participant_count', 'start_time']);
+
+    $this->assertDatabaseCount('bookings', 1);
+});
+
+test('room availability endpoint reports booked schedule', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('bookings')->insert([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Workshop',
+        'activity_description' => 'Workshop harian.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'approved',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.ruangan.availability', [
+            'room' => $roomId,
+            'date' => '2026-12-21',
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+        ]))
+        ->assertOk()
+        ->assertJson([
+            'room_id' => $roomId,
+            'date' => '2026-12-21',
+            'status' => 'booked',
+        ]);
+});
+
+test('admin approval rejects overlapping pending bookings', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin->value,
+    ]);
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $approvedId = DB::table('bookings')->insertGetId([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Pengajuan yang disetujui',
+        'activity_description' => 'Pengajuan pertama.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $conflictingId = DB::table('bookings')->insertGetId([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Pengajuan bentrok',
+        'activity_description' => 'Pengajuan kedua.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '10:00:00',
+        'end_time' => '11:00:00',
+        'participant_count' => 10,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.bookings.status', $approvedId), [
+            'status' => 'approved',
+        ])
+        ->assertRedirect(route('admin.dashboard').'#review');
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $approvedId,
+        'status' => 'approved',
+    ]);
+    $this->assertDatabaseHas('bookings', [
+        'id' => $conflictingId,
+        'status' => 'rejected',
+    ]);
+});
+
+test('mahasiswa can open room routes and see database rooms', function () {
+    $this->withoutVite();
+
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang A-201');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang A-201')
+        ->assertSee('40 orang');
+});
+
+test('admin and mahasiswa see the same room catalog view', function () {
+    $this->withoutVite();
+
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin->value,
+    ]);
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang Bersama',
+        'location' => 'kampus_a',
+        'capacity' => 35,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($admin)
+        ->get(route('admin.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang Bersama');
+});
