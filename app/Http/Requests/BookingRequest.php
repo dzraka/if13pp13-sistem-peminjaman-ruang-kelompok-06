@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Booking;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Validator;
 
 class BookingRequest extends FormRequest
 {
@@ -51,6 +54,45 @@ class BookingRequest extends FormRequest
                 : ['required', 'file', 'mimes:pdf,doc,docx'],
             'applicant_note' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->hasAny(['room_id', 'start_date', 'end_date', 'start_time', 'end_time', 'participant_count'])) {
+                return;
+            }
+
+            $room = DB::table('rooms')->where('id', $this->input('room_id'))->first();
+
+            if ($room !== null && (int) $this->input('participant_count') > (int) $room->capacity) {
+                $validator->errors()->add(
+                    'participant_count',
+                    "Jumlah peserta melebihi kapasitas ruangan ({$room->capacity} orang)."
+                );
+            }
+
+            $requestedStart = strtotime("{$this->input('start_date')} {$this->input('start_time')}:00");
+            $requestedEnd = strtotime("{$this->input('end_date')} {$this->input('end_time')}:00");
+
+            $overlappingBooking = Booking::query()
+                ->where('room_id', $this->input('room_id'))
+                ->whereIn('status', ['pending', 'approved'])
+                ->get()
+                ->first(function (Booking $booking) use ($requestedStart, $requestedEnd): bool {
+                    $bookingStart = strtotime("{$booking->start_date} {$booking->start_time}");
+                    $bookingEnd = strtotime("{$booking->end_date} {$booking->end_time}");
+
+                    return $bookingStart < $requestedEnd && $bookingEnd > $requestedStart;
+                });
+
+            if ($overlappingBooking !== null) {
+                $validator->errors()->add(
+                    'start_time',
+                    'Ruangan sudah memiliki jadwal pada rentang waktu yang dipilih.'
+                );
+            }
+        });
     }
 
     /**

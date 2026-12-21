@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'room_id', 'activity_name', 'activity_description', 'start_date', 'end_date', 'start_time', 'end_time', 'participant_count', 'document_path', 'applicant_note'])]
+#[Fillable(['user_id', 'room_id', 'activity_name', 'activity_description', 'start_date', 'end_date', 'start_time', 'end_time', 'participant_count', 'document_path', 'applicant_note', 'rejection_note', 'status'])]
 class Booking extends Model
 {
     public function user(): BelongsTo

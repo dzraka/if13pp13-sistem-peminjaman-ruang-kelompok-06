@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
 use App\Models\Room;
+use App\UserRole;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,80 @@ class BookingController extends Controller
         return redirect()->to(route('mahasiswa.dashboard').'#history')->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
 
+    public function update(Request $request, Booking $booking): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null && $user->role === UserRole::Admin, 403);
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:approved,rejected'],
+            'rejection_note' => ['required_if:status,rejected', 'nullable', 'string', 'max:1000'],
+        ]);
+
+        abort_unless($booking->status === 'pending', 409, 'Hanya pengajuan pending yang dapat diproses.');
+
+        if ($validated['status'] === 'approved') {
+            $approvedConflict = Booking::query()
+                ->where('id', '!=', $booking->id)
+                ->where('room_id', $booking->room_id)
+                ->where('status', 'approved')
+                ->get()
+                ->first(fn (Booking $candidate): bool => $this->hasScheduleOverlap($booking, $candidate));
+
+            abort_if(
+                $approvedConflict !== null,
+                422,
+                'Pengajuan bertabrakan dengan jadwal yang sudah disetujui.'
+            );
+        }
+
+        DB::transaction(function () use ($booking, $validated, $user): void {
+            $previousStatus = $booking->status;
+
+            $booking->status = $validated['status'];
+            $booking->rejection_note = $validated['status'] === 'rejected'
+                ? $validated['rejection_note']
+                : null;
+            $booking->save();
+
+            $this->recordStatusHistory(
+                $booking->id,
+                $user->getAuthIdentifier(),
+                $previousStatus,
+                $validated['status']
+            );
+
+            if ($validated['status'] === 'approved') {
+                $pendingConflicts = Booking::query()
+                    ->where('id', '!=', $booking->id)
+                    ->where('room_id', $booking->room_id)
+                    ->where('status', 'pending')
+                    ->get()
+                    ->filter(fn (Booking $candidate): bool => $this->hasScheduleOverlap($booking, $candidate));
+
+                foreach ($pendingConflicts as $pendingConflict) {
+                    $pendingPreviousStatus = $pendingConflict->status;
+                    $pendingConflict->status = 'rejected';
+                    $pendingConflict->rejection_note = 'Otomatis ditolak karena jadwal bertabrakan dengan pengajuan yang disetujui.';
+                    $pendingConflict->save();
+
+                    $this->recordStatusHistory(
+                        $pendingConflict->id,
+                        $user->getAuthIdentifier(),
+                        $pendingPreviousStatus,
+                        'rejected'
+                    );
+                }
+            }
+        });
+
+        $message = $validated['status'] === 'approved'
+            ? 'Pengajuan peminjaman berhasil disetujui.'
+            : 'Pengajuan peminjaman berhasil ditolak.';
+
+        return redirect()->to(route('admin.dashboard').'#review')->with('success', $message);
+    }
+
     public function destroy(Request $request, Booking $booking): RedirectResponse
     {
         $this->ensureCanManage($request, $booking);
@@ -90,5 +165,31 @@ class BookingController extends Controller
         );
 
         abort_unless($booking->status === 'pending', 403, 'Hanya pengajuan pending yang dapat diubah atau dibatalkan.');
+    }
+
+    private function hasScheduleOverlap(Booking $first, Booking $second): bool
+    {
+        $firstStart = strtotime("{$first->start_date} {$first->start_time}");
+        $firstEnd = strtotime("{$first->end_date} {$first->end_time}");
+        $secondStart = strtotime("{$second->start_date} {$second->start_time}");
+        $secondEnd = strtotime("{$second->end_date} {$second->end_time}");
+
+        return $firstStart < $secondEnd && $firstEnd > $secondStart;
+    }
+
+    private function recordStatusHistory(
+        int $bookingId,
+        int $changedBy,
+        ?string $previousStatus,
+        string $newStatus
+    ): void {
+        DB::table('status_histories')->insert([
+            'booking_id' => $bookingId,
+            'changed_by' => $changedBy,
+            'prev_status' => $previousStatus,
+            'new_status' => $newStatus,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }
