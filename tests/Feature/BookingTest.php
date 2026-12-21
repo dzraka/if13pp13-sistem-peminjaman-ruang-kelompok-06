@@ -47,6 +47,13 @@ test('mahasiswa can submit a booking through the dashboard form', function () {
         ->and($booking->status)->toBe('pending')
         ->and($booking->end_date)->toBe('2026-12-10');
 
+    $this->assertDatabaseHas('status_histories', [
+        'booking_id' => $booking->id,
+        'changed_by' => $student->id,
+        'prev_status' => null,
+        'new_status' => 'pending',
+    ]);
+
     Storage::disk('local')->assertExists($booking->document_path);
 
     $this->get(route('mahasiswa.dashboard'))
@@ -173,12 +180,133 @@ test('admin can download a booking document from private storage', function () {
     ]);
 
     $this->actingAs($admin)
-        ->get(route('admin.bookings.document', $bookingId))
+        ->get(route('admin.peminjaman.document', $bookingId))
         ->assertOk()
         ->assertDownload('surat.pdf');
 
     $this->actingAs($student)
-        ->get(route('admin.bookings.document', $bookingId))
+        ->get(route('mahasiswa.peminjaman.document', $bookingId))
+        ->assertOk()
+        ->assertDownload('surat.pdf');
+
+    $otherStudent = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+
+    $this->actingAs($otherStudent)
+        ->get(route('mahasiswa.peminjaman.document', $bookingId))
+        ->assertForbidden();
+});
+
+test('only the owner can cancel a pending booking', function () {
+    $owner = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $otherStudent = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $bookingId = DB::table('bookings')->insertGetId([
+        'user_id' => $owner->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Workshop Laravel',
+        'activity_description' => 'Pelatihan pengembangan aplikasi.',
+        'start_date' => '2026-12-10',
+        'end_date' => '2026-12-10',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($otherStudent)
+        ->delete(route('mahasiswa.peminjaman.destroy', $bookingId))
+        ->assertNotFound();
+
+    DB::table('bookings')->where('id', $bookingId)->update(['status' => 'approved']);
+
+    $this->actingAs($owner)
+        ->delete(route('mahasiswa.peminjaman.destroy', $bookingId))
+        ->assertForbidden();
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $bookingId,
+        'status' => 'approved',
+    ]);
+});
+
+test('mahasiswa can view their booking detail and status history', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $otherStudent = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $bookingId = DB::table('bookings')->insertGetId([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Workshop Laravel',
+        'activity_description' => 'Pelatihan pengembangan aplikasi.',
+        'start_date' => '2026-12-10',
+        'end_date' => '2026-12-10',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('status_histories')->insert([
+        'booking_id' => $bookingId,
+        'changed_by' => $student->id,
+        'prev_status' => null,
+        'new_status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.peminjaman.show', $bookingId))
+        ->assertOk()
+        ->assertJson([
+            'id' => $bookingId,
+            'activity_name' => 'Workshop Laravel',
+            'room' => [
+                'name' => 'Ruang A-201',
+                'capacity' => 40,
+            ],
+            'status' => 'pending',
+        ]);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.peminjaman.status-history', $bookingId))
+        ->assertOk()
+        ->assertJsonCount(1, 'histories')
+        ->assertJsonPath('histories.0.previous_status', null)
+        ->assertJsonPath('histories.0.new_status', 'pending');
+
+    $this->actingAs($otherStudent)
+        ->getJson(route('mahasiswa.peminjaman.show', $bookingId))
         ->assertForbidden();
 });
 
@@ -321,7 +449,7 @@ test('admin approval rejects overlapping pending bookings', function () {
     ]);
 
     $this->actingAs($admin)
-        ->put(route('admin.bookings.status', $approvedId), [
+        ->put(route('admin.peminjaman.status', $approvedId), [
             'status' => 'approved',
         ])
         ->assertRedirect(route('admin.dashboard').'#review');
