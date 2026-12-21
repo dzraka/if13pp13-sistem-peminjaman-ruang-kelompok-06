@@ -16,8 +16,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::get('/bookings/{booking}/document', [BookingController::class, 'downloadDocument'])->name('bookings.document');
-        Route::put('/bookings/{booking}/status', [BookingController::class, 'update'])->name('bookings.status');
+        Route::get('/peminjaman/{booking}/document', [BookingController::class, 'downloadDocument'])->name('peminjaman.document');
+        Route::put('/peminjaman/{booking}/status', [BookingController::class, 'update'])->name('peminjaman.status');
         Route::get('/ruangan', [RoomController::class, 'index'])->name('ruangan.index');
         Route::get('/ruangan/{room}', [RoomController::class, 'roomDetail'])->name('ruangan.detail');
         Route::get('/ruangan/{room}/availability', [RoomController::class, 'availability'])->name('ruangan.availability');
@@ -29,7 +29,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/peminjaman', [BookingController::class, 'index'])->name('peminjaman.index');
         Route::get('/peminjaman/create', [BookingController::class, 'create'])->name('peminjaman.create');
         Route::post('/peminjaman', [BookingController::class, 'store'])->name('peminjaman.store');
-        Route::put('/peminjaman/{booking}', [BookingController::class, 'update'])->name('peminjaman.update');
+        Route::get('/peminjaman/{booking}', [BookingController::class, 'show'])->name('peminjaman.show');
+        Route::get('/peminjaman/{booking}/status-history', [BookingController::class, 'statusHistory'])->name('peminjaman.status-history');
+        Route::get('/peminjaman/{booking}/document', [BookingController::class, 'downloadDocument'])->name('peminjaman.document');
         Route::delete('/peminjaman/{booking}', [BookingController::class, 'destroy'])->name('peminjaman.destroy');
         Route::get('/ruangan', [RoomController::class, 'index'])->name('ruangan.index');
         Route::get('/ruangan/{room}', [RoomController::class, 'roomDetail'])->name('ruangan.detail');

@@ -220,7 +220,7 @@
                             </td>
                             <td><span class="cell-main"><strong>{{ $item['room'] }}</strong><small>{{ $item['date'] }} · {{ $item['time'] }} WIB</small></span></td>
                             <td>
-                                <a class="btn-quiet" href="{{ route('admin.bookings.document', $item['id']) }}">
+                                <a class="btn-quiet" href="{{ route('admin.peminjaman.document', $item['id']) }}">
                                     <i class="bi bi-file-earmark-text" aria-hidden="true"></i> {{ $item['document'] }}
                                 </a>
                             </td>
