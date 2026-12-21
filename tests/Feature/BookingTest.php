@@ -245,6 +245,97 @@ test('only the owner can cancel a pending booking', function () {
     ]);
 });
 
+test('mahasiswa can list only their bookings with status summary and filters', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $otherStudent = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('bookings')->insert([
+        [
+            'user_id' => $student->id,
+            'room_id' => $roomId,
+            'activity_name' => 'Workshop Laravel',
+            'activity_description' => 'Pelatihan pengembangan aplikasi.',
+            'start_date' => '2026-12-10',
+            'end_date' => '2026-12-10',
+            'start_time' => '09:00:00',
+            'end_time' => '12:00:00',
+            'participant_count' => 20,
+            'document_path' => 'bookings/surat.pdf',
+            'status' => 'pending',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ],
+        [
+            'user_id' => $student->id,
+            'room_id' => $roomId,
+            'activity_name' => 'Rapat Informatika',
+            'activity_description' => 'Rapat program studi.',
+            'start_date' => '2026-12-11',
+            'end_date' => '2026-12-11',
+            'start_time' => '13:00:00',
+            'end_time' => '15:00:00',
+            'participant_count' => 15,
+            'document_path' => 'bookings/rapat.pdf',
+            'status' => 'approved',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ],
+        [
+            'user_id' => $otherStudent->id,
+            'room_id' => $roomId,
+            'activity_name' => 'Kegiatan Mahasiswa lain',
+            'activity_description' => 'Tidak boleh ditampilkan.',
+            'start_date' => '2026-12-12',
+            'end_date' => '2026-12-12',
+            'start_time' => '10:00:00',
+            'end_time' => '11:00:00',
+            'participant_count' => 10,
+            'document_path' => 'bookings/private.pdf',
+            'status' => 'rejected',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ],
+    ]);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.peminjaman.index'))
+        ->assertOk()
+        ->assertJsonCount(2, 'bookings')
+        ->assertJsonPath('summary.total', 2)
+        ->assertJsonPath('summary.pending', 1)
+        ->assertJsonPath('summary.approved', 1)
+        ->assertJsonMissing(['activity_name' => 'Kegiatan Mahasiswa lain']);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.peminjaman.index', [
+            'status' => 'approved',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'bookings')
+        ->assertJsonPath('bookings.0.activity_name', 'Rapat Informatika')
+        ->assertJsonPath('bookings.0.status', 'approved');
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.peminjaman.index', [
+            'search' => 'Workshop',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'bookings')
+        ->assertJsonPath('bookings.0.activity_name', 'Workshop Laravel');
+});
+
 test('mahasiswa can view their booking detail and status history', function () {
     $student = User::factory()->create([
         'role' => UserRole::Mahasiswa->value,
