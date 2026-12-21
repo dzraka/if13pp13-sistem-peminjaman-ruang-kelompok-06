@@ -16,11 +16,70 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookingController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): JsonResponse
     {
-        $bookings = Booking::query()->with('room')->where('user_id', $request->user()->getAuthIdentifier())->latest()->get();
+        $validated = $request->validate([
+            'status' => ['nullable', 'in:pending,approved,rejected,cancelled'],
+            'search' => ['nullable', 'string', 'max:120'],
+        ]);
 
-        return view('riwayat-pengajuan', compact('bookings'));
+        $query = Booking::query()
+            ->with('room')
+            ->where('user_id', $request->user()->getAuthIdentifier())
+            ->latest();
+
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
+        }
+
+        if (isset($validated['search'])) {
+            $search = trim($validated['search']);
+
+            if ($search !== '') {
+                $query->where(function ($bookingQuery) use ($search): void {
+                    $bookingQuery
+                        ->where('activity_name', 'like', "%{$search}%")
+                        ->orWhereHas('room', fn ($roomQuery) => $roomQuery
+                            ->where('name', 'like', "%{$search}%"));
+                });
+            }
+        }
+
+        $bookings = $query->get();
+        $allStatuses = Booking::query()
+            ->where('user_id', $request->user()->getAuthIdentifier())
+            ->pluck('status');
+
+        return response()->json([
+            'summary' => [
+                'total' => $allStatuses->count(),
+                'pending' => $allStatuses->filter(fn (string $status): bool => $status === 'pending')->count(),
+                'approved' => $allStatuses->filter(fn (string $status): bool => $status === 'approved')->count(),
+                'rejected' => $allStatuses->filter(fn (string $status): bool => $status === 'rejected')->count(),
+                'cancelled' => $allStatuses->filter(fn (string $status): bool => $status === 'cancelled')->count(),
+            ],
+            'bookings' => $bookings->map(fn (Booking $booking): array => [
+                'id' => $booking->id,
+                'activity_name' => $booking->activity_name,
+                'activity_description' => $booking->activity_description,
+                'room' => [
+                    'id' => $booking->room?->id,
+                    'name' => $booking->room?->name,
+                    'location' => $booking->room?->location,
+                ],
+                'start_date' => $booking->start_date,
+                'end_date' => $booking->end_date,
+                'start_time' => substr((string) $booking->start_time, 0, 5),
+                'end_time' => substr((string) $booking->end_time, 0, 5),
+                'participant_count' => $booking->participant_count,
+                'status' => $booking->status,
+                'rejection_note' => $booking->rejection_note,
+                'submitted_at' => $booking->created_at->toIso8601String(),
+                'detail_url' => route('mahasiswa.peminjaman.show', $booking),
+                'status_history_url' => route('mahasiswa.peminjaman.status-history', $booking),
+                'document_url' => route('mahasiswa.peminjaman.document', $booking),
+            ])->values(),
+        ]);
     }
 
     public function create(): View
