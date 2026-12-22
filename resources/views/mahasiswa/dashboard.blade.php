@@ -1,17 +1,26 @@
 @extends('layouts.dashboard')
 
 @section('sidebar-menu')
-    <a href="{{ route('mahasiswa.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold bg-red-50 text-red-600 transition-colors">
-        <i class="bi bi-grid text-base"></i>
+    <a href="#dashboard" class="is-active" aria-current="page">
+        <i class="bi bi-grid" aria-hidden="true"></i>
         <span>Dashboard</span>
     </a>
-    <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-        <i class="bi bi-door-open text-base"></i>
+    <a href="#booking">
+        <i class="bi bi-file-earmark-plus" aria-hidden="true"></i>
+        <span>Ajukan Peminjaman</span>
+    </a>
+    <a href="#rooms">
+        <i class="bi bi-door-open" aria-hidden="true"></i>
         <span>Daftar Ruangan</span>
     </a>
-    <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
-        <i class="bi bi-clock-history text-base"></i>
+    <a href="#history">
+        <i class="bi bi-clock-history" aria-hidden="true"></i>
         <span>Riwayat Pengajuan</span>
+    </a>
+    <a href="#notifications">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        <span>Notifikasi</span>
+        <span class="menu-count" data-notification-count>2</span>
     </a>
 @endsection
 
@@ -23,12 +32,27 @@
     $studentPendingCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'pending'));
     $studentApprovedCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'approved'));
 
-    $roomCatalog = $rooms->map(fn ($room) => [
-        'name' => $room->name,
-        'building' => $room->location === 'kampus_a' ? 'Gedung Kampus A' : 'Gedung Kampus B',
-        'capacity' => $room->capacity.' orang',
-        'facilities' => 'Fasilitas ruang kampus',
-    ])->all();
+    $roomCatalog = [
+        ['name' => 'Ruang A-201', 'building' => 'Gedung A · Lantai 2', 'capacity' => '40 orang', 'facilities' => 'Proyektor · Papan tulis · AC'],
+        ['name' => 'Ruang A-102', 'building' => 'Gedung A · Lantai 1', 'capacity' => '24 orang', 'facilities' => 'Layar presentasi · Papan tulis'],
+        ['name' => 'Ruang B-301', 'building' => 'Gedung B · Lantai 3', 'capacity' => '50 orang', 'facilities' => 'Proyektor · Audio · AC'],
+        ['name' => 'Ruang B-203', 'building' => 'Gedung B · Lantai 2', 'capacity' => '30 orang', 'facilities' => 'Papan tulis · AC'],
+        ['name' => 'Ruang C-202', 'building' => 'Gedung C · Lantai 2', 'capacity' => '60 orang', 'facilities' => 'Proyektor · Audio · Tata ruang fleksibel'],
+        ['name' => 'Ruang C-105', 'building' => 'Gedung C · Lantai 1', 'capacity' => '20 orang', 'facilities' => 'Layar presentasi · AC'],
+    ];
+
+    $roomSchedule = [
+        ['room' => 'Ruang A-201', 'activity' => 'Kelas Reguler · Basis Data', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '09:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
+        ['room' => 'Ruang A-201', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '09:00', 'end' => '12:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
+        ['room' => 'Ruang A-201', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '09:00', 'end' => '12:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
+        ['room' => 'Ruang A-201', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
+        ['room' => 'Ruang A-102', 'activity' => 'Kelas Reguler · Analisis Sistem', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '10:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
+        ['room' => 'Ruang A-102', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '10:00', 'end' => '12:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
+        ['room' => 'Ruang B-203', 'activity' => 'Kelas Reguler · Matematika Teknik', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '10:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
+        ['room' => 'Ruang C-105', 'activity' => 'Kelas Reguler · Pengantar Manajemen', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
+        ['room' => 'Ruang B-301', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-12-01', 'date_label' => '1 Des 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
+        ['room' => 'Ruang C-202', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-12-04', 'date_label' => '4 Des 2026', 'start' => '14:00', 'end' => '16:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
+    ];
 @endphp
 
 <section class="dashboard-view page-content-stack" data-dashboard-view="dashboard" aria-labelledby="student-dashboard-title">
@@ -38,143 +62,109 @@
             <h1 id="student-dashboard-title">Halo, {{ $studentName }}!</h1>
             <p>Rencanakan kegiatan kampus dengan lebih tenang. Ajukan ruang, pantau kabar terbaru, dan lihat riwayat peminjamanmu dari satu tempat.</p>
         </div>
+        <a class="btn-primary" href="#booking" data-view-link="booking">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            Ajukan ruangan
+        </a>
+    </header>
+
+    <div class="stats-grid" aria-label="Ringkasan pengajuan">
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-card-label">Total pengajuan</span>
+                <span class="stat-card-icon" style="--tint:#fff1f1;--tone:#bd2634"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-card-value" data-student-total>{{ $studentBookingCount }}</strong>
+            <span class="stat-card-footnote">Semua pengajuan tercatat</span>
+        </article>
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-card-label">Menunggu persetujuan</span>
+                <span class="stat-card-icon" style="--tint:#fff7e9;--tone:#ae751e"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-card-value" data-student-pending>{{ $studentPendingCount }}</strong>
+            <span class="stat-card-footnote">Sedang menunggu tinjauan admin</span>
+        </article>
+        <article class="stat-card">
+            <div class="stat-card-top">
+                <span class="stat-card-label">Disetujui</span>
+                <span class="stat-card-icon" style="--tint:#eaf7ef;--tone:#318465"><i class="bi bi-check2" aria-hidden="true"></i></span>
+            </div>
+            <strong class="stat-card-value" data-student-approved>{{ $studentApprovedCount }}</strong>
+            <span class="stat-card-footnote">Kegiatan yang sudah dikonfirmasi</span>
+        </article>
     </div>
 
-    {{-- Stats Cards Ringkasan Mahasiswa --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl shrink-0">
-                <i class="bi bi-file-earmark-text"></i>
-            </div>
-            <div>
-                <span class="text-xs text-slate-500 font-medium">Total Pengajuan Anda</span>
-                <h3 class="text-xl font-bold text-slate-900">{{ $totalPengajuan ?? 0 }}</h3>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shrink-0">
-                <i class="bi bi-hourglass-split"></i>
-            </div>
-            <div>
-                <span class="text-xs text-slate-500 font-medium">Sedang Diproses</span>
-                <h3 class="text-xl font-bold text-slate-900">{{ $pengajuanDiproses ?? 0 }}</h3>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
-                <i class="bi bi-check-circle"></i>
-            </div>
-            <div>
-                <span class="text-xs text-slate-500 font-medium">Disetujui Admin</span>
-                <h3 class="text-xl font-bold text-slate-900">{{ $pengajuanDisetujui ?? 0 }}</h3>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-xl shrink-0">
-                <i class="bi bi-door-closed"></i>
-            </div>
-            <div>
-                <span class="text-xs text-slate-500 font-medium">Ruang Tersedia Hari Ini</span>
-                <h3 class="text-xl font-bold text-slate-900">{{ $ruangTersedia ?? 0 }}</h3>
-            </div>
-        </div>
-    </div>
-
-    {{-- Content Layout: Status Pengajuan Terkini & Ruang Populer --}}
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        {{-- Kolom Kiri: Tabel Status Pengajuan Mahasiswa Terkini --}}
-        <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+    <div class="split-grid">
+        <section class="surface-card">
+            <div class="surface-header">
                 <div>
-                    <h2 class="text-base font-bold text-slate-900">Status Pengajuan Terakhir Anda</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Pantau tahapan verifikasi berkas peminjaman oleh admin.</p>
+                    <h2>Perkembangan pengajuan</h2>
+                    <p>Ringkasan status pengajuan terakhirmu.</p>
                 </div>
+                <a class="btn-secondary" href="#history" data-view-link="history">Lihat riwayat</a>
             </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
+            <div class="table-wrap">
+                <table class="data-table">
                     <thead>
-                        <tr class="bg-slate-50/70 border-b border-slate-200/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                            <th class="py-3 px-6">Kegiatan</th>
-                            <th class="py-3 px-6">Ruang & Tanggal</th>
-                            <th class="py-3 px-6">Waktu</th>
-                            <th class="py-3 px-6">Status</th>
-                            <th class="py-3 px-6 text-right">Aksi</th>
+                        <tr>
+                            <th scope="col">Kegiatan</th>
+                            <th scope="col">Ruangan &amp; jadwal</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Detail</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs">
-                        @forelse ($pengajuanList ?? [] as $pengajuan)
-                            <tr class="hover:bg-slate-50/50 transition">
-                                <td class="py-4 px-6">
-                                    <div class="font-bold text-slate-800">{{ $pengajuan->nama_kegiatan }}</div>
-                                    <div class="text-[11px] text-slate-400">Diajukan: {{ $pengajuan->created_at?->format('d M Y, H:i') }}</div>
-                                </td>
-                                <td class="py-4 px-6">
-                                    <div class="font-semibold text-slate-800">{{ $pengajuan->ruang?->nama ?? '-' }}</div>
-                                    <div class="text-[11px] text-slate-500">{{ $pengajuan->tanggal }}</div>
-                                </td>
-                                <td class="py-4 px-6">
-                                    <span class="px-2.5 py-1 bg-slate-100 rounded-lg text-slate-700 font-semibold text-[11px]">
-                                        {{ $pengajuan->waktu_mulai }} - {{ $pengajuan->waktu_selesai }}
-                                    </span>
-                                </td>
-                                <td class="py-4 px-6">
-                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                        {{ $pengajuan->status }}
-                                    </span>
-                                </td>
-                                <td class="py-4 px-6 text-right">
-                                    <button type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-800 bg-slate-100 px-3 py-1.5 rounded-xl">
-                                        Detail
-                                    </button>
-                                </td>
-                            </tr>
-                        @empty
+                    <tbody>
+                        @foreach (array_slice($studentBookings, 0, 3) as $booking)
                             <tr>
-                                <td colspan="5" class="py-12 px-6 text-center text-slate-400">
-                                    <div class="flex flex-col items-center justify-center">
-                                        <i class="bi bi-inbox text-4xl text-slate-300 mb-2"></i>
-                                        <p class="text-xs font-medium text-slate-600">Belum ada data pengajuan</p>
-                                        <p class="text-[11px] text-slate-400 mt-0.5">Pengajuan peminjaman ruangan yang Anda buat akan muncul di sini.</p>
-                                    </div>
+                                <td><span class="cell-main"><strong>{{ $booking['activity'] }}</strong><small>{{ $booking['participants'] }}</small></span></td>
+                                <td><span class="cell-main"><strong>{{ $booking['room'] }}</strong><small>{{ $booking['date'] }} · {{ $booking['time'] }}</small></span></td>
+                                <td><span class="status {{ $booking['status'] }}">{{ $booking['status_label'] }}</span></td>
+                                <td>
+                                    <button
+                                        class="btn-quiet"
+                                        type="button"
+                                        data-open-details
+                                        data-title="{{ $booking['activity'] }}"
+                                        data-details="Ruangan: {{ $booking['room'] }}|Jadwal: {{ $booking['date'] }}, {{ $booking['time'] }} WIB|Peserta: {{ $booking['participants'] }}|Status: {{ $booking['status_label'] }}@if ($booking['status'] === 'rejected')|Alasan penolakan: {{ $booking['rejection_reason'] }}@endif|{{ $booking['description'] }}"
+                                    >Lihat</button>
                                 </td>
                             </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
-        </div>
+            <div class="table-footer"><p>{{ $studentBookingCount }} pengajuan</p></div>
+        </section>
 
-        {{-- Kolom Kanan: Live Ruangan & Panduan Mahasiswa --}}
-        <div class="lg:col-span-4 space-y-6">
-            {{-- Card Info Jadwal Ruangan Terbuka --}}
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-                    <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Ruang Siap Pakai Hari Ini</h3>
-                    <span class="text-[11px] text-emerald-600 font-bold">Live Status</span>
+        <aside class="stack">
+            <section class="surface-card">
+                <div class="surface-header">
+                    <div>
+                        <h2>Langkah berikutnya</h2>
+                        <p>Hal yang bisa kamu siapkan sebelum kegiatan.</p>
+                    </div>
+                    <i class="bi bi-stars" aria-hidden="true"></i>
                 </div>
-                <div class="space-y-3">
-                    @forelse ($ruangList ?? [] as $ruang)
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">{{ $ruang->nama }}</div>
-                                <div class="text-[11px] text-slate-500">Kapasitas {{ $ruang->kapasitas }} orang</div>
-                            </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Tersedia</span>
+                <div class="surface-body">
+                    <div class="activity-list">
+                        <div class="activity-item">
+                            <span class="activity-icon"><i class="bi bi-file-earmark-check" aria-hidden="true"></i></span>
+                            <span class="activity-copy"><strong>Lengkapi dokumen pendukung</strong><small>Pastikan surat kegiatan siap dilampirkan.</small></span>
                         </div>
-                    @empty
-                        <div class="text-center py-6 text-slate-400">
-                            <i class="bi bi-door-closed text-2xl text-slate-300 mb-1 block"></i>
-                            <span class="text-xs">Data ketersediaan ruang belum dimuat.</span>
+                        <div class="activity-item">
+                            <span class="activity-icon"><i class="bi bi-bell" aria-hidden="true"></i></span>
+                            <span class="activity-copy"><strong>Pantau status pengajuan</strong><small>Periksa pembaruan sebelum jadwal kegiatan.</small></span>
                         </div>
-                    @endforelse
+                    </div>
+                    <a class="btn-secondary" href="#notifications" data-view-link="notifications">Buka notifikasi</a>
                 </div>
+            </section>
+            <div class="notice-card">
+                <strong>Ingat sebelum mengirim.</strong><br>
+                Pilih ruangan sesuai jumlah peserta, pastikan waktu kegiatan sudah tepat, dan lampirkan dokumen pengajuan yang diminta.
             </div>
-        </div>
+        </aside>
     </div>
 </section>
 
@@ -271,7 +261,7 @@
         <div>
             <p class="page-eyebrow">Informasi fasilitas</p>
             <h1 id="rooms-page-title">Daftar &amp; ketersediaan ruangan</h1>
-            <p>Lihat fasilitas ruangan dan jadwal peminjaman yang tercatat.</p>
+            <p>Lihat fasilitas semua ruangan dan periksa jadwal pengajuan yang tersedia.</p>
         </div>
         <a class="btn-primary" href="#booking" data-view-link="booking"><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajukan ruangan</a>
     </header>
@@ -296,7 +286,6 @@
                     >
                         <div class="room-card-top">
                             <span class="room-card-icon"><i class="bi bi-door-open" aria-hidden="true"></i></span>
-                            <span class="status cancelled">Jadwal belum tersedia</span>
                         </div>
                         <h3>{{ $room['name'] }}</h3>
                         <p>{{ $room['building'] }}</p>
@@ -315,23 +304,15 @@
     <section class="surface-card">
         <div class="surface-header">
             <div>
-                <h2>Jadwal penggunaan ruangan</h2>
-                <p>Periksa jadwal penggunaan ruangan berdasarkan hari dan ruang.</p>
+                <h2>Ketersediaan &amp; antrean</h2>
+                <p>Jadwal kelas reguler, pengajuan, dan ruangan yang sudah dipinjam.</p>
             </div>
         </div>
         <div class="surface-body">
             <div class="field-grid" style="margin-bottom:20px">
                 <div class="field">
-                    <label for="availability-day">Hari</label>
-                    <select class="control-select" id="availability-day" data-availability-day>
-                        <option value="">Semua hari</option>
-                        <option value="Senin">Senin</option>
-                        <option value="Selasa">Selasa</option>
-                        <option value="Rabu">Rabu</option>
-                        <option value="Kamis">Kamis</option>
-                        <option value="Jumat">Jumat</option>
-                        <option value="Sabtu">Sabtu</option>
-                    </select>
+                    <label for="availability-date">Tanggal penggunaan</label>
+                    <input class="control" id="availability-date" type="date" value="2026-11-30" data-availability-date>
                 </div>
                 <div class="field">
                     <label for="availability-room">Ruangan</label>
@@ -352,21 +333,48 @@
                     <thead>
                         <tr>
                             <th scope="col">Ruangan</th>
-                            <th scope="col">Kelas &amp; mata kuliah</th>
-                            <th scope="col">Hari</th>
-                            <th scope="col">Waktu</th>
+                            <th scope="col">Kegiatan</th>
+                            <th scope="col">Tanggal &amp; waktu</th>
                             <th scope="col">Status</th>
+                            <th scope="col">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody data-availability-body>
+                    <tbody>
+                        @foreach ($roomSchedule as $slot)
+                            <tr
+                                data-availability-row
+                                data-search="{{ \Illuminate\Support\Str::lower($slot['room'].' '.$slot['activity'].' '.$slot['start'].' '.$slot['end']) }}"
+                                data-room="{{ $slot['room'] }}"
+                                data-date="{{ $slot['date'] }}"
+                                data-start="{{ $slot['start'] }}"
+                                data-end="{{ $slot['end'] }}"
+                                data-status="{{ $slot['status'] }}"
+                            >
+                                <td><strong>{{ $slot['room'] }}</strong></td>
+                                <td>{{ $slot['activity'] }}</td>
+                                <td>{{ $slot['date_label'] }} · {{ $slot['start'] }}–{{ $slot['end'] }}</td>
+                                <td>
+                                    <span class="status {{ $slot['status'] }}">{{ $slot['status_label'] }}</span>
+                                </td>
+                                <td>
+                                    @if ($slot['status'] === 'pending')
+                                        <button class="btn-quiet" type="button" data-select-request data-room="{{ $slot['room'] }}" data-date="{{ $slot['date'] }}" data-start="{{ $slot['start'] }}" data-end="{{ $slot['end'] }}">Pilih jadwal</button>
+                                    @elseif ($slot['status'] === 'class')
+                                        <span class="cell-secondary">Jadwal kelas</span>
+                                    @else
+                                        <span class="cell-secondary">Tidak tersedia</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
                         <tr data-availability-empty hidden>
-                            <td colspan="5"><div class="empty-state"><i class="bi bi-calendar-x" aria-hidden="true"></i>Belum ada jadwal yang tersedia.</div></td>
+                            <td colspan="5"><div class="empty-state"><i class="bi bi-calendar-x" aria-hidden="true"></i>Tidak ada jadwal pada filter ini.</div></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
             <div class="notice-card" style="margin-top:16px">
-                Jadwal penggunaan ruangan akan ditampilkan di sini setelah tersedia.
+                Kelas reguler dan ruangan yang sudah dipinjam tidak dapat diajukan pada waktu yang sama. Pengajuan yang menunggu persetujuan masih dapat masuk antrean.
             </div>
         </div>
     </section>
@@ -429,7 +437,13 @@
                             <td>{{ $booking['participants'] }}</td>
                             <td><span class="status {{ $booking['status'] }}">{{ $booking['status_label'] }}</span></td>
                             <td>
-                                <a class="btn-quiet" href="{{ route('mahasiswa.peminjaman.show', $booking['id']) }}">Detail</a>
+                                <button
+                                    class="btn-quiet"
+                                    type="button"
+                                    data-open-details
+                                    data-title="{{ $booking['activity'] }}"
+                                    data-details="Ruangan: {{ $booking['room'] }}|Jadwal: {{ $booking['date'] }}, {{ $booking['time'] }} WIB|Peserta: {{ $booking['participants'] }}|Status: {{ $booking['status_label'] }}@if ($booking['status'] === 'rejected')|Alasan penolakan: {{ $booking['rejection_reason'] }}@endif|{{ $booking['description'] }}"
+                                >Detail</button>
                             </td>
                             <td>
                                 @if ($booking['status'] === 'pending')
@@ -495,16 +509,16 @@
         const notifications = document.getElementById('student-notifications');
         const notificationCount = document.querySelector('[data-notification-count]');
         const emptyAvailability = document.querySelector('[data-availability-empty]');
-        const availabilityRoom = document.querySelector('[data-availability-room]');
+        let availabilityRows = [...document.querySelectorAll('[data-availability-row]')];
 
         const updateAvailability = () => {
-            const day = document.querySelector('[data-availability-day]').value;
-            const room = availabilityRoom.value;
+            const date = document.querySelector('[data-availability-date]').value;
+            const room = document.querySelector('[data-availability-room]').value;
             const term = document.querySelector('[data-availability-search]').value.trim().toLocaleLowerCase();
             let visible = 0;
 
-            document.querySelectorAll('[data-availability-row]').forEach((row) => {
-                row.hidden = (day && row.dataset.day !== day)
+            availabilityRows.forEach((row) => {
+                row.hidden = (date && row.dataset.date !== date)
                     || (room && row.dataset.room !== room)
                     || !row.dataset.search.includes(term);
                 visible += Number(!row.hidden);
@@ -513,7 +527,7 @@
             emptyAvailability.hidden = visible !== 0;
         };
 
-        document.querySelectorAll('[data-availability-day], [data-availability-room], [data-availability-search]')
+        document.querySelectorAll('[data-availability-date], [data-availability-room], [data-availability-search]')
             .forEach((input) => input.addEventListener(input.type === 'search' ? 'input' : 'change', updateAvailability));
         updateAvailability();
 
@@ -527,6 +541,18 @@
 
         form.elements.start_date.addEventListener('change', syncEndDate);
         syncEndDate();
+
+        document.querySelectorAll('[data-select-request]').forEach((button) => {
+            button.addEventListener('click', () => {
+                setRoomSelection(button.dataset.room);
+                form.elements.start_date.value = button.dataset.date;
+                syncEndDate();
+                form.elements.start_time.value = button.dataset.start;
+                form.elements.end_time.value = button.dataset.end;
+                document.querySelector('.dashboard-menu a[href="#booking"]').click();
+                document.getElementById('activity-name').focus();
+            });
+        });
 
         document.querySelectorAll('[data-select-room]').forEach((button) => {
             button.addEventListener('click', () => {

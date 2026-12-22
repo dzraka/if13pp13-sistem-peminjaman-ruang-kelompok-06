@@ -41,7 +41,7 @@
         border: 1px solid rgba(255,255,255,.2);
         border-radius: 999px;
         background: rgba(255,255,255,.1);
-        font-size: 10px;
+        font-size: 8px;
         font-weight: 650;
     }
 
@@ -63,7 +63,7 @@
         max-width: 490px;
         margin: 0;
         color: rgba(255,255,255,.79);
-        font-size: 12px;
+        font-size: 10px;
         line-height: 1.7;
     }
 
@@ -88,7 +88,7 @@
         padding: 0 12px;
         border: 1px solid transparent;
         border-radius: 9px;
-        font-size: 12px;
+        font-size: 9px;
         font-weight: 700;
         text-decoration: none;
         transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s ease;
@@ -128,7 +128,7 @@
     .btn-danger {
         border-color: #f3d9db;
         background: #fff5f5;
-        color: #7b32b6;
+        color: #b6323d;
     }
 
     .btn-danger:hover {
@@ -158,7 +158,7 @@
         border-radius: 9px;
         outline: none;
         background: #fff;
-        color: #050e46;
+        color: #353743;
         font-size: 10px;
         transition: border-color .15s, box-shadow .15s;
     }
@@ -200,13 +200,13 @@
 
     .field label, .field-label {
         color: #444651;
-        font-size: 10px;
+        font-size: 9px;
         font-weight: 700;
     }
 
     .field-hint {
         color: var(--muted);
-        font-size: 10px;
+        font-size: 8px;
         line-height: 1.5;
     }
 
@@ -242,7 +242,7 @@
         padding: 10px 13px;
         background: #fcfcfd;
         color: #8c8e98;
-        font-size: 10px;
+        font-size: 8px;
         font-weight: 750;
         letter-spacing: .06em;
         text-transform: uppercase;
@@ -273,13 +273,13 @@
 
     .cell-main strong {
         color: #353640;
-        font-size: 10px;
+        font-size: 9px;
         font-weight: 700;
     }
 
     .cell-main small, .cell-secondary {
         color: #92949e;
-        font-size: 14px;
+        font-size: 8px;
         line-height: 1.45;
     }
 
@@ -291,7 +291,7 @@
         border-radius: 999px;
         background: var(--status-bg, #f1f1f4);
         color: var(--status-color, #666873);
-        font-size: 10px;
+        font-size: 8px;
         font-weight: 700;
         white-space: nowrap;
     }
@@ -336,7 +336,7 @@
         border-radius: 999px;
         background: var(--brand-soft);
         color: var(--brand);
-        font-size: 12px;
+        font-size: 8px;
         font-weight: 700;
     }
 
@@ -347,7 +347,7 @@
         padding: 10px 15px;
         border-top: 1px solid #f0f0f3;
         color: #92949e;
-        font-size: 12px;
+        font-size: 8px;
     }
 
     .table-footer p {
@@ -357,7 +357,7 @@
     .empty-state {
         padding: 32px 16px;
         color: #92949e;
-        font-size: 14px;
+        font-size: 9px;
         text-align: center;
     }
 
@@ -386,7 +386,7 @@
         border-radius: 12px;
         background: #fffbf6;
         color: #795b37;
-        font-size: 10px;
+        font-size: 9px;
         line-height: 1.65;
     }
 
@@ -451,7 +451,7 @@
         padding-top: 10px;
         border-top: 1px solid #f0f0f3;
         color: #777984;
-        font-size: 14px;
+        font-size: 8px;
     }
 
     .calendar-grid {
