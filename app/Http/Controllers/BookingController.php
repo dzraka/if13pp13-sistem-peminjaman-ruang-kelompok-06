@@ -99,30 +99,37 @@ class BookingController extends Controller
         return $disk->download($booking->document_path, basename($booking->document_path));
     }
 
-    public function show(Request $request, Booking $booking): JsonResponse
+    public function show(Request $request, Booking $booking): JsonResponse|View
     {
         $this->ensureCanView($request, $booking);
-        $booking->load(['room', 'user']);
 
-        return response()->json([
-            'id' => $booking->id,
-            'activity_name' => $booking->activity_name,
-            'activity_description' => $booking->activity_description,
-            'room' => [
-                'id' => $booking->room?->id,
-                'name' => $booking->room?->name,
-                'location' => $booking->room?->location,
-                'capacity' => $booking->room?->capacity,
-            ],
-            'start_date' => $booking->start_date,
-            'end_date' => $booking->end_date,
-            'start_time' => substr((string) $booking->start_time, 0, 5),
-            'end_time' => substr((string) $booking->end_time, 0, 5),
-            'participant_count' => $booking->participant_count,
-            'status' => $booking->status,
-            'rejection_note' => $booking->rejection_note,
-            'document_name' => basename($booking->document_path),
-        ]);
+        if ($request->expectsJson()) {
+            $booking->load(['room', 'user']);
+
+            return response()->json([
+                'id' => $booking->id,
+                'activity_name' => $booking->activity_name,
+                'activity_description' => $booking->activity_description,
+                'room' => [
+                    'id' => $booking->room?->id,
+                    'name' => $booking->room?->name,
+                    'location' => $booking->room?->location,
+                    'capacity' => $booking->room?->capacity,
+                ],
+                'start_date' => $booking->start_date,
+                'end_date' => $booking->end_date,
+                'start_time' => substr((string) $booking->start_time, 0, 5),
+                'end_time' => substr((string) $booking->end_time, 0, 5),
+                'participant_count' => $booking->participant_count,
+                'status' => $booking->status,
+                'rejection_note' => $booking->rejection_note,
+                'document_name' => basename($booking->document_path),
+            ]);
+        }
+
+        $booking->load(['room', 'user', 'statusHistories']);
+
+        return view('peminjaman-detail', compact('booking'));
     }
 
     public function statusHistory(Request $request, Booking $booking): JsonResponse
