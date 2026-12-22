@@ -32,27 +32,12 @@
     $studentPendingCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'pending'));
     $studentApprovedCount = count(array_filter($studentBookings, fn ($booking) => $booking['status'] === 'approved'));
 
-    $roomCatalog = [
-        ['name' => 'Ruang A-201', 'building' => 'Gedung A · Lantai 2', 'capacity' => '40 orang', 'facilities' => 'Proyektor · Papan tulis · AC'],
-        ['name' => 'Ruang A-102', 'building' => 'Gedung A · Lantai 1', 'capacity' => '24 orang', 'facilities' => 'Layar presentasi · Papan tulis'],
-        ['name' => 'Ruang B-301', 'building' => 'Gedung B · Lantai 3', 'capacity' => '50 orang', 'facilities' => 'Proyektor · Audio · AC'],
-        ['name' => 'Ruang B-203', 'building' => 'Gedung B · Lantai 2', 'capacity' => '30 orang', 'facilities' => 'Papan tulis · AC'],
-        ['name' => 'Ruang C-202', 'building' => 'Gedung C · Lantai 2', 'capacity' => '60 orang', 'facilities' => 'Proyektor · Audio · Tata ruang fleksibel'],
-        ['name' => 'Ruang C-105', 'building' => 'Gedung C · Lantai 1', 'capacity' => '20 orang', 'facilities' => 'Layar presentasi · AC'],
-    ];
-
-    $roomSchedule = [
-        ['room' => 'Ruang A-201', 'activity' => 'Kelas Reguler · Basis Data', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '09:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
-        ['room' => 'Ruang A-201', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '09:00', 'end' => '12:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
-        ['room' => 'Ruang A-201', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '09:00', 'end' => '12:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
-        ['room' => 'Ruang A-201', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
-        ['room' => 'Ruang A-102', 'activity' => 'Kelas Reguler · Analisis Sistem', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '10:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
-        ['room' => 'Ruang A-102', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '10:00', 'end' => '12:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
-        ['room' => 'Ruang B-203', 'activity' => 'Kelas Reguler · Matematika Teknik', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '08:00', 'end' => '10:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
-        ['room' => 'Ruang C-105', 'activity' => 'Kelas Reguler · Pengantar Manajemen', 'date' => '2026-11-30', 'date_label' => '30 Nov 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'class', 'status_label' => 'Kelas reguler', 'queue' => null],
-        ['room' => 'Ruang B-301', 'activity' => 'Pengajuan peminjaman', 'date' => '2026-12-01', 'date_label' => '1 Des 2026', 'start' => '13:00', 'end' => '15:00', 'status' => 'pending', 'status_label' => 'Menunggu'],
-        ['room' => 'Ruang C-202', 'activity' => 'Ruang telah dipinjam', 'date' => '2026-12-04', 'date_label' => '4 Des 2026', 'start' => '14:00', 'end' => '16:00', 'status' => 'approved', 'status_label' => 'Dipinjam', 'queue' => null],
-    ];
+    $roomCatalog = $rooms->map(fn ($room) => [
+        'name' => $room->name,
+        'building' => $room->location === 'kampus_a' ? 'Gedung Kampus A' : 'Gedung Kampus B',
+        'capacity' => $room->capacity.' orang',
+        'facilities' => 'Fasilitas ruang kampus',
+    ])->all();
 @endphp
 
 <section class="dashboard-view page-content-stack" data-dashboard-view="dashboard" aria-labelledby="student-dashboard-title">
@@ -261,7 +246,7 @@
         <div>
             <p class="page-eyebrow">Informasi fasilitas</p>
             <h1 id="rooms-page-title">Daftar &amp; ketersediaan ruangan</h1>
-            <p>Lihat fasilitas semua ruangan dan periksa jadwal pengajuan yang tersedia.</p>
+            <p>Lihat fasilitas ruangan dan jadwal peminjaman yang tercatat.</p>
         </div>
         <a class="btn-primary" href="#booking" data-view-link="booking"><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajukan ruangan</a>
     </header>
@@ -286,6 +271,7 @@
                     >
                         <div class="room-card-top">
                             <span class="room-card-icon"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+                            <span class="status cancelled">Jadwal belum tersedia</span>
                         </div>
                         <h3>{{ $room['name'] }}</h3>
                         <p>{{ $room['building'] }}</p>
@@ -304,15 +290,23 @@
     <section class="surface-card">
         <div class="surface-header">
             <div>
-                <h2>Ketersediaan &amp; antrean</h2>
-                <p>Jadwal kelas reguler, pengajuan, dan ruangan yang sudah dipinjam.</p>
+                <h2>Jadwal penggunaan ruangan</h2>
+                <p>Periksa jadwal penggunaan ruangan berdasarkan hari dan ruang.</p>
             </div>
         </div>
         <div class="surface-body">
             <div class="field-grid" style="margin-bottom:20px">
                 <div class="field">
-                    <label for="availability-date">Tanggal penggunaan</label>
-                    <input class="control" id="availability-date" type="date" value="2026-11-30" data-availability-date>
+                    <label for="availability-day">Hari</label>
+                    <select class="control-select" id="availability-day" data-availability-day>
+                        <option value="">Semua hari</option>
+                        <option value="Senin">Senin</option>
+                        <option value="Selasa">Selasa</option>
+                        <option value="Rabu">Rabu</option>
+                        <option value="Kamis">Kamis</option>
+                        <option value="Jumat">Jumat</option>
+                        <option value="Sabtu">Sabtu</option>
+                    </select>
                 </div>
                 <div class="field">
                     <label for="availability-room">Ruangan</label>
@@ -333,48 +327,21 @@
                     <thead>
                         <tr>
                             <th scope="col">Ruangan</th>
-                            <th scope="col">Kegiatan</th>
-                            <th scope="col">Tanggal &amp; waktu</th>
+                            <th scope="col">Kelas &amp; mata kuliah</th>
+                            <th scope="col">Hari</th>
+                            <th scope="col">Waktu</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach ($roomSchedule as $slot)
-                            <tr
-                                data-availability-row
-                                data-search="{{ \Illuminate\Support\Str::lower($slot['room'].' '.$slot['activity'].' '.$slot['start'].' '.$slot['end']) }}"
-                                data-room="{{ $slot['room'] }}"
-                                data-date="{{ $slot['date'] }}"
-                                data-start="{{ $slot['start'] }}"
-                                data-end="{{ $slot['end'] }}"
-                                data-status="{{ $slot['status'] }}"
-                            >
-                                <td><strong>{{ $slot['room'] }}</strong></td>
-                                <td>{{ $slot['activity'] }}</td>
-                                <td>{{ $slot['date_label'] }} · {{ $slot['start'] }}–{{ $slot['end'] }}</td>
-                                <td>
-                                    <span class="status {{ $slot['status'] }}">{{ $slot['status_label'] }}</span>
-                                </td>
-                                <td>
-                                    @if ($slot['status'] === 'pending')
-                                        <button class="btn-quiet" type="button" data-select-request data-room="{{ $slot['room'] }}" data-date="{{ $slot['date'] }}" data-start="{{ $slot['start'] }}" data-end="{{ $slot['end'] }}">Pilih jadwal</button>
-                                    @elseif ($slot['status'] === 'class')
-                                        <span class="cell-secondary">Jadwal kelas</span>
-                                    @else
-                                        <span class="cell-secondary">Tidak tersedia</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
+                    <tbody data-availability-body>
                         <tr data-availability-empty hidden>
-                            <td colspan="5"><div class="empty-state"><i class="bi bi-calendar-x" aria-hidden="true"></i>Tidak ada jadwal pada filter ini.</div></td>
+                            <td colspan="5"><div class="empty-state"><i class="bi bi-calendar-x" aria-hidden="true"></i>Belum ada jadwal yang tersedia.</div></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
             <div class="notice-card" style="margin-top:16px">
-                Kelas reguler dan ruangan yang sudah dipinjam tidak dapat diajukan pada waktu yang sama. Pengajuan yang menunggu persetujuan masih dapat masuk antrean.
+                Jadwal penggunaan ruangan akan ditampilkan di sini setelah tersedia.
             </div>
         </div>
     </section>
@@ -437,13 +404,7 @@
                             <td>{{ $booking['participants'] }}</td>
                             <td><span class="status {{ $booking['status'] }}">{{ $booking['status_label'] }}</span></td>
                             <td>
-                                <button
-                                    class="btn-quiet"
-                                    type="button"
-                                    data-open-details
-                                    data-title="{{ $booking['activity'] }}"
-                                    data-details="Ruangan: {{ $booking['room'] }}|Jadwal: {{ $booking['date'] }}, {{ $booking['time'] }} WIB|Peserta: {{ $booking['participants'] }}|Status: {{ $booking['status_label'] }}@if ($booking['status'] === 'rejected')|Alasan penolakan: {{ $booking['rejection_reason'] }}@endif|{{ $booking['description'] }}"
-                                >Detail</button>
+                                <a class="btn-quiet" href="{{ route('mahasiswa.peminjaman.show', $booking['id']) }}">Detail</a>
                             </td>
                             <td>
                                 @if ($booking['status'] === 'pending')
@@ -509,16 +470,16 @@
         const notifications = document.getElementById('student-notifications');
         const notificationCount = document.querySelector('[data-notification-count]');
         const emptyAvailability = document.querySelector('[data-availability-empty]');
-        let availabilityRows = [...document.querySelectorAll('[data-availability-row]')];
+        const availabilityRoom = document.querySelector('[data-availability-room]');
 
         const updateAvailability = () => {
-            const date = document.querySelector('[data-availability-date]').value;
-            const room = document.querySelector('[data-availability-room]').value;
+            const day = document.querySelector('[data-availability-day]').value;
+            const room = availabilityRoom.value;
             const term = document.querySelector('[data-availability-search]').value.trim().toLocaleLowerCase();
             let visible = 0;
 
-            availabilityRows.forEach((row) => {
-                row.hidden = (date && row.dataset.date !== date)
+            document.querySelectorAll('[data-availability-row]').forEach((row) => {
+                row.hidden = (day && row.dataset.day !== day)
                     || (room && row.dataset.room !== room)
                     || !row.dataset.search.includes(term);
                 visible += Number(!row.hidden);
@@ -527,7 +488,7 @@
             emptyAvailability.hidden = visible !== 0;
         };
 
-        document.querySelectorAll('[data-availability-date], [data-availability-room], [data-availability-search]')
+        document.querySelectorAll('[data-availability-day], [data-availability-room], [data-availability-search]')
             .forEach((input) => input.addEventListener(input.type === 'search' ? 'input' : 'change', updateAvailability));
         updateAvailability();
 
@@ -541,18 +502,6 @@
 
         form.elements.start_date.addEventListener('change', syncEndDate);
         syncEndDate();
-
-        document.querySelectorAll('[data-select-request]').forEach((button) => {
-            button.addEventListener('click', () => {
-                setRoomSelection(button.dataset.room);
-                form.elements.start_date.value = button.dataset.date;
-                syncEndDate();
-                form.elements.start_time.value = button.dataset.start;
-                form.elements.end_time.value = button.dataset.end;
-                document.querySelector('.dashboard-menu a[href="#booking"]').click();
-                document.getElementById('activity-name').focus();
-            });
-        });
 
         document.querySelectorAll('[data-select-room]').forEach((button) => {
             button.addEventListener('click', () => {

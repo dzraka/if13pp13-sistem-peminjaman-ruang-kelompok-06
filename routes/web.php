@@ -28,6 +28,8 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/peminjaman', [BookingController::class, 'index'])->name('peminjaman.index');
         Route::get('/peminjaman/create', [BookingController::class, 'create'])->name('peminjaman.create');
+        Route::get('/peminjaman/{booking}', [BookingController::class, 'show'])->name('peminjaman.show');
+        Route::get('/peminjaman/{booking}/document', [BookingController::class, 'downloadStudentDocument'])->name('peminjaman.document');
         Route::post('/peminjaman', [BookingController::class, 'store'])->name('peminjaman.store');
         Route::get('/peminjaman/{booking}', [BookingController::class, 'show'])->name('peminjaman.show');
         Route::get('/peminjaman/{booking}/status-history', [BookingController::class, 'statusHistory'])->name('peminjaman.status-history');
