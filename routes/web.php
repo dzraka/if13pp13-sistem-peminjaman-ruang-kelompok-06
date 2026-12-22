@@ -33,9 +33,13 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware(['role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
-        Route::get('/dashboard', function () {
-            return view('mahasiswa.dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/peminjaman', [BookingController::class, 'index'])->name('peminjaman.index');
+        Route::get('/peminjaman/create', [BookingController::class, 'create'])->name('peminjaman.create');
+        Route::post('/peminjaman', [BookingController::class, 'store'])->name('peminjaman.store');
+        Route::put('/peminjaman/{booking}', [BookingController::class, 'update'])->name('peminjaman.update');
+        Route::delete('/peminjaman/{booking}', [BookingController::class, 'destroy'])->name('peminjaman.destroy');
     });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
