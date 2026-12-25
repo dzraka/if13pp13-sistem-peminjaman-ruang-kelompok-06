@@ -4,7 +4,7 @@
         --brand-dark: #a51e2b;
         --brand-soft: #fff1f1;
         --ink: #292b35;
-        --muted: #8a8d98;
+        --muted: #6b7280;
         --line: #ececf1;
         --canvas: #f7f7fa;
         --green: #318465;

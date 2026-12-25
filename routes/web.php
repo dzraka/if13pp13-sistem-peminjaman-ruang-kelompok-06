@@ -34,12 +34,28 @@ Route::middleware(['auth'])->group(function () {
 
     Route::middleware(['role:mahasiswa'])->prefix('mahasiswa')->name('mahasiswa.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/riwayat', [DashboardController::class, 'studentPage'])
+            ->defaults('page', 'history')
+            ->name('riwayat');
+        Route::get('/notifikasi', [DashboardController::class, 'studentPage'])
+            ->defaults('page', 'notifications')
+            ->name('notifikasi');
 
         Route::get('/peminjaman', [BookingController::class, 'index'])->name('peminjaman.index');
-        Route::get('/peminjaman/create', [BookingController::class, 'create'])->name('peminjaman.create');
+        Route::get('/peminjaman/create', [DashboardController::class, 'studentPage'])
+            ->defaults('page', 'booking')
+            ->name('peminjaman.create');
+        Route::get('/peminjaman/{booking}', [BookingController::class, 'show'])->name('peminjaman.show');
+        Route::get('/peminjaman/{booking}/document', [BookingController::class, 'viewDocument'])->name('peminjaman.document');
         Route::post('/peminjaman', [BookingController::class, 'store'])->name('peminjaman.store');
-        Route::put('/peminjaman/{booking}', [BookingController::class, 'update'])->name('peminjaman.update');
+        Route::get('/peminjaman/{booking}/status-history', [BookingController::class, 'statusHistory'])->name('peminjaman.status-history');
         Route::delete('/peminjaman/{booking}', [BookingController::class, 'destroy'])->name('peminjaman.destroy');
+        Route::get('/ruangan', [DashboardController::class, 'studentPage'])
+            ->defaults('page', 'rooms')
+            ->name('ruangan.index');
+        Route::get('/ruangan/{room}/kelas', [DashboardController::class, 'roomClasses'])->name('ruangan.kelas');
+        Route::get('/ruangan/{room}', [RoomController::class, 'roomDetail'])->name('ruangan.detail');
+        Route::get('/ruangan/{room}/availability', [RoomController::class, 'availability'])->name('ruangan.availability');
     });
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
