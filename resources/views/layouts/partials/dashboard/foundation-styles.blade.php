@@ -133,14 +133,14 @@
 
     .dashboard-brand-copy small {
         color: var(--muted);
-        font-size: 10px;
+        font-size: 8px;
         letter-spacing: .03em;
     }
 
     .dashboard-menu-label {
         margin: 31px 10px 10px;
         color: #a0a1aa;
-        font-size: 10px;
+        font-size: 9px;
         font-weight: 700;
         letter-spacing: .12em;
         text-transform: uppercase;
@@ -179,7 +179,7 @@
     .dashboard-menu i {
         width: 17px;
         flex: 0 0 17px;
-        font-size: 16px;
+        font-size: 15px;
         text-align: center;
     }
 
@@ -190,7 +190,7 @@
         border-radius: 999px;
         background: var(--brand);
         color: #fff;
-        font-size: 10px;
+        font-size: 9px;
         text-align: center;
     }
 
@@ -232,12 +232,12 @@
     }
 
     .dashboard-topbar-title strong {
-        font-size: 14px;
+        font-size: 11px;
     }
 
     .dashboard-topbar-title small {
         color: var(--muted);
-        font-size: 12px;
+        font-size: 9px;
     }
 
     .dashboard-topbar-user {
@@ -256,21 +256,21 @@
         border-radius: 50%;
         background: #fff1f1;
         color: var(--brand);
-        font-size: 12px;
+        font-size: 10px;
         font-weight: 750;
     }
 
     .dashboard-user-copy strong {
         max-width: 160px;
         overflow: hidden;
-        font-size: 12px;
+        font-size: 10px;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
     .dashboard-user-copy small {
         color: var(--muted);
-        font-size: 10px;
+        font-size: 8px;
     }
 
     .dashboard-logout {
@@ -284,7 +284,7 @@
         border-radius: 9px;
         background: #fff;
         color: #696b76;
-        font-size: 11px;
+        font-size: 9px;
         font-weight: 650;
         transition: border-color .15s, color .15s;
     }
@@ -324,7 +324,7 @@
     .page-eyebrow {
         margin: 0 0 7px;
         color: var(--brand);
-        font-size: 11px;
+        font-size: 9px;
         font-weight: 750;
         letter-spacing: .11em;
         text-transform: uppercase;
@@ -363,20 +363,19 @@
         justify-content: space-between;
         gap: 14px;
         padding: 16px 18px;
-        font-size: 14px;
         border-bottom: 1px solid #f0f0f3;
     }
 
     .surface-header h2, .surface-header h3 {
         margin: 0;
-        font-size: 16px;
+        font-size: 12px;
         letter-spacing: -.01em;
     }
 
     .surface-header p {
         margin: 5px 0 0;
         color: var(--muted);
-        font-size: 12px;
+        font-size: 9px;
         line-height: 1.6;
     }
 

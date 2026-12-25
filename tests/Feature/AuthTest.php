@@ -3,8 +3,48 @@
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
+
+test('halaman utama mengarahkan pengguna ke halaman login', function () {
+    $this->get('/')
+        ->assertRedirect(route('login'));
+});
+
+test('halaman utama menampilkan dashboard pengguna yang sudah login sesuai peran', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin->value,
+    ]);
+    $mahasiswa = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+
+    $this->withoutVite();
+
+    $this->actingAs($admin)
+        ->get('/')
+        ->assertOk()
+        ->assertViewIs('dashboard')
+        ->assertViewHas('dashboardBookings', []);
+
+    $this->actingAs($mahasiswa)
+        ->get('/')
+        ->assertOk()
+        ->assertViewIs('dashboard')
+        ->assertViewHas('dashboardBookings', []);
+});
+
+test('halaman login menampilkan form yang sesuai dengan backend', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertViewIs('auth.Login')
+        ->assertSee(route('login.attempt'))
+        ->assertSee('name="email"', false)
+        ->assertSee('name="password"', false)
+        ->assertSee('name="_token"', false);
+});
+
 test('mahasiswa dapat login dan masuk ke dashboard mahasiswa', function () {
     $user = User::factory()->create([
         'email' => 'mahasiswa@example.com',
@@ -15,7 +55,7 @@ test('mahasiswa dapat login dan masuk ke dashboard mahasiswa', function () {
     $this->post(route('login.attempt'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(route('mahasiswa.dashboard'));
+    ])->assertRedirect(route('home'));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -30,7 +70,7 @@ test('admin dapat login dan masuk ke dashboard admin', function () {
     $this->post(route('login.attempt'), [
         'email' => $user->email,
         'password' => 'password',
-    ])->assertRedirect(route('admin.dashboard'));
+    ])->assertRedirect(route('home'));
 
     $this->assertAuthenticatedAs($user);
 });
@@ -89,90 +129,6 @@ test('dashboard menampilkan data sesuai peran pengguna', function () {
         ->assertOk()
         ->assertSee('Workshop milik saya')
         ->assertSee('Workshop milik mahasiswa lain');
-});
-
-test('halaman mahasiswa memiliki route mandiri sesuai menu yang dipilih', function () {
-    $this->withoutVite();
-
-    $student = User::factory()->create([
-        'role' => UserRole::Mahasiswa->value,
-    ]);
-
-    $pages = [
-        route('mahasiswa.dashboard') => ['dashboard', 'student-dashboard-title'],
-        route('mahasiswa.peminjaman.create') => ['booking', 'booking-page-title'],
-        route('mahasiswa.ruangan.index') => ['rooms', 'rooms-page-title'],
-        route('mahasiswa.riwayat') => ['history', 'history-page-title'],
-        route('mahasiswa.notifikasi') => ['notifications', 'notifications-title'],
-    ];
-
-    foreach ($pages as $url => [$page, $titleId]) {
-        $this->actingAs($student)
-            ->get($url)
-            ->assertOk()
-            ->assertViewHas('studentPage', $page)
-            ->assertSee('id="'.$titleId.'"', false);
-    }
-
-    $this->actingAs($student)
-        ->get(route('mahasiswa.dashboard'))
-        ->assertOk()
-        ->assertSee('Ingat sebelum mengirim.')
-        ->assertDontSee('Langkah berikutnya');
-});
-
-test('daftar ruangan menampilkan kisi jadwal per jam untuk tanggal yang dipilih', function () {
-    $this->withoutVite();
-
-    $student = User::factory()->create([
-        'role' => UserRole::Mahasiswa->value,
-    ]);
-    $roomId = DB::table('rooms')->insertGetId([
-        'name' => 'Ruang A-201',
-        'location' => 'kampus_a',
-        'capacity' => 40,
-        'status' => 'active',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-    DB::table('bookings')->insert([
-        'user_id' => $student->id,
-        'room_id' => $roomId,
-        'activity_name' => 'Seminar lintas hari',
-        'activity_description' => 'Seminar berlangsung hingga hari berikutnya.',
-        'start_date' => '2026-12-10',
-        'end_date' => '2026-12-11',
-        'start_time' => '22:00:00',
-        'end_time' => '02:00:00',
-        'participant_count' => 20,
-        'document_path' => 'documents/seminar.pdf',
-        'status' => 'approved',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $this->actingAs($student)
-        ->get(route('mahasiswa.ruangan.index', ['date' => '2026-12-11']))
-        ->assertOk()
-        ->assertSee('value="2026-12-11"', false)
-        ->assertSee('data-schedule-room="Ruang A-201"', false)
-        ->assertSee('data-hour="6"', false)
-        ->assertSee(route('mahasiswa.ruangan.kelas', ['room' => $roomId, 'date' => '2026-12-11']), false)
-        ->assertDontSee('room-schedule-dialog')
-        ->assertSee('"date_iso":"2026-12-10","date_end_iso":"2026-12-11"', false)
-        ->assertSee('Ruang A-201');
-
-    $this->actingAs($student)
-        ->get(route('mahasiswa.ruangan.kelas', [
-            'room' => $roomId,
-            'date' => '2026-12-11',
-            'hour' => 6,
-        ]))
-        ->assertOk()
-        ->assertSee('id="room-classes-title"', false)
-        ->assertSee('Seminar lintas hari')
-        ->assertSee('00:00 - 02:00')
-        ->assertSee('Dipinjam');
 });
 
 test('login ditolak jika kredensial salah', function () {

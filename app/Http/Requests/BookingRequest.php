@@ -16,7 +16,7 @@ class BookingRequest extends FormRequest
             return parent::getRedirectUrl();
         }
 
-        return route('mahasiswa.peminjaman.create');
+        return route('mahasiswa.dashboard').'#booking';
     }
 
     /**

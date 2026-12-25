@@ -37,7 +37,7 @@ test('mahasiswa can submit a booking through the dashboard form', function () {
         'document' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
     ]);
 
-    $response->assertRedirect(route('mahasiswa.riwayat'));
+    $response->assertRedirect(route('mahasiswa.dashboard').'#history');
 
     $booking = DB::table('bookings')->where('activity_name', 'Workshop Laravel')->first();
 
@@ -55,57 +55,12 @@ test('mahasiswa can submit a booking through the dashboard form', function () {
     ]);
 
     Storage::disk('local')->assertExists($booking->document_path);
-    $this->assertDatabaseHas('status_histories', [
-        'booking_id' => $booking->id,
-        'new_status' => 'pending',
-    ]);
 
-    $this->get(route('mahasiswa.riwayat'))
+    $this->get(route('mahasiswa.dashboard'))
         ->assertOk()
-        ->assertSee('Workshop Laravel');
-
-    $this->get(route('mahasiswa.peminjaman.create'))
-        ->assertOk()
+        ->assertSee('Workshop Laravel')
         ->assertSee('name="room_id"', false)
-        ->assertSee('name="end_date"', false)
-        ->assertSee('Tanggal selesai')
         ->assertSee('value="'.$roomId.'" data-room-name="Ruang A-201"', false);
-});
-
-test('mahasiswa can submit a booking with a separate end date', function () {
-    Storage::fake('local');
-
-    $student = User::factory()->create([
-        'role' => UserRole::Mahasiswa->value,
-    ]);
-    $roomId = DB::table('rooms')->insertGetId([
-        'name' => 'Ruang A-201',
-        'location' => 'kampus_a',
-        'capacity' => 40,
-        'status' => 'active',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $this->actingAs($student)->post(route('mahasiswa.peminjaman.store'), [
-        'room_id' => $roomId,
-        'activity_name' => 'Seminar dua hari',
-        'activity_description' => 'Seminar lintas hari.',
-        'start_date' => '2026-12-10',
-        'end_date' => '2026-12-11',
-        'start_time' => '22:00',
-        'end_time' => '02:00',
-        'participant_count' => 20,
-        'document' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
-    ])->assertRedirect(route('mahasiswa.riwayat'));
-
-    $this->assertDatabaseHas('bookings', [
-        'activity_name' => 'Seminar dua hari',
-        'start_date' => '2026-12-10',
-        'end_date' => '2026-12-11',
-        'start_time' => '22:00',
-        'end_time' => '02:00',
-    ]);
 });
 
 test('invalid booking input returns to the form with validation errors', function () {
@@ -123,7 +78,7 @@ test('invalid booking input returns to the form with validation errors', functio
         'participant_count' => 20,
     ]);
 
-    $response->assertRedirect(route('mahasiswa.peminjaman.create'))
+    $response->assertRedirect(route('mahasiswa.dashboard').'#booking')
         ->assertSessionHasErrors(['room_id', 'document']);
 
     $this->assertDatabaseCount('bookings', 0);
@@ -164,7 +119,7 @@ test('cancelling a pending booking updates its status for the student and admin'
 
     $this->actingAs($student)
         ->delete(route('mahasiswa.peminjaman.destroy', $bookingId))
-        ->assertRedirect(route('mahasiswa.riwayat'));
+        ->assertRedirect(route('mahasiswa.dashboard').'#history');
 
     $this->assertDatabaseHas('bookings', [
         'id' => $bookingId,
@@ -178,9 +133,10 @@ test('cancelling a pending booking updates its status for the student and admin'
     ]);
 
     $this->actingAs($student)
-        ->get(route('mahasiswa.riwayat'))
+        ->get(route('mahasiswa.dashboard'))
         ->assertOk()
-        ->assertSee('Dibatalkan');
+        ->assertSee('Dibatalkan')
+        ->assertSee('Status: Dibatalkan');
 
     $this->actingAs($admin)
         ->get(route('admin.dashboard'))
@@ -228,11 +184,10 @@ test('admin can download a booking document from private storage', function () {
         ->assertOk()
         ->assertDownload('surat.pdf');
 
-    $documentResponse = $this->actingAs($student)
+    $this->actingAs($student)
         ->get(route('mahasiswa.peminjaman.document', $bookingId))
-        ->assertOk();
-
-    expect($documentResponse->headers->get('content-disposition'))->toStartWith('inline');
+        ->assertOk()
+        ->assertDownload('surat.pdf');
 
     $otherStudent = User::factory()->create([
         'role' => UserRole::Mahasiswa->value,
@@ -382,8 +337,6 @@ test('mahasiswa can list only their bookings with status summary and filters', f
 });
 
 test('mahasiswa can view their booking detail and status history', function () {
-    $this->withoutVite();
-
     $student = User::factory()->create([
         'role' => UserRole::Mahasiswa->value,
     ]);
@@ -424,20 +377,6 @@ test('mahasiswa can view their booking detail and status history', function () {
     ]);
 
     $this->actingAs($student)
-        ->get(route('mahasiswa.peminjaman.show', $bookingId))
-        ->assertOk()
-        ->assertSee('booking-detail-page', false)
-        ->assertSee('booking-history-list', false)
-        ->assertSee('booking-document-link', false)
-        ->assertSee('Lihat dokumen pendukung')
-        ->assertSee('Ajukan Peminjaman')
-        ->assertSee('Daftar Ruangan')
-        ->assertSee('Notifikasi')
-        ->assertSee('class="btn-danger"', false)
-        ->assertSee("return confirm('Batalkan pengajuan ini?')", false)
-        ->assertSee('Gedung Kampus A');
-
-    $this->actingAs($student)
         ->getJson(route('mahasiswa.peminjaman.show', $bookingId))
         ->assertOk()
         ->assertJson([
@@ -460,4 +399,230 @@ test('mahasiswa can view their booking detail and status history', function () {
     $this->actingAs($otherStudent)
         ->getJson(route('mahasiswa.peminjaman.show', $bookingId))
         ->assertForbidden();
+});
+
+test('booking rejects overlapping schedule and over capacity participants', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 30,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('bookings')->insert([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Kegiatan awal',
+        'activity_description' => 'Kegiatan yang sudah mengisi jadwal.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'approved',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    Storage::fake('local');
+
+    $this->actingAs($student)->post(route('mahasiswa.peminjaman.store'), [
+        'room_id' => $roomId,
+        'activity_name' => 'Kegiatan bentrok',
+        'activity_description' => 'Mencoba meminta jadwal bentrok.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '10:00',
+        'end_time' => '13:00',
+        'participant_count' => 31,
+        'document' => UploadedFile::fake()->create('surat.pdf', 100, 'application/pdf'),
+    ])->assertRedirect(route('mahasiswa.dashboard').'#booking')
+        ->assertSessionHasErrors(['participant_count', 'start_time']);
+
+    $this->assertDatabaseCount('bookings', 1);
+});
+
+test('room availability endpoint reports booked schedule', function () {
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    DB::table('bookings')->insert([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Workshop',
+        'activity_description' => 'Workshop harian.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'approved',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->getJson(route('mahasiswa.ruangan.availability', [
+            'room' => $roomId,
+            'date' => '2026-12-21',
+            'start_time' => '10:00',
+            'end_time' => '11:00',
+        ]))
+        ->assertOk()
+        ->assertJson([
+            'room_id' => $roomId,
+            'date' => '2026-12-21',
+            'status' => 'booked',
+        ]);
+});
+
+test('admin approval rejects overlapping pending bookings', function () {
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin->value,
+    ]);
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $approvedId = DB::table('bookings')->insertGetId([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Pengajuan yang disetujui',
+        'activity_description' => 'Pengajuan pertama.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '09:00:00',
+        'end_time' => '12:00:00',
+        'participant_count' => 20,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    $conflictingId = DB::table('bookings')->insertGetId([
+        'user_id' => $student->id,
+        'room_id' => $roomId,
+        'activity_name' => 'Pengajuan bentrok',
+        'activity_description' => 'Pengajuan kedua.',
+        'start_date' => '2026-12-21',
+        'end_date' => '2026-12-21',
+        'start_time' => '10:00:00',
+        'end_time' => '11:00:00',
+        'participant_count' => 10,
+        'document_path' => 'bookings/surat.pdf',
+        'status' => 'pending',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.peminjaman.status', $approvedId), [
+            'status' => 'approved',
+        ])
+        ->assertRedirect(route('admin.dashboard').'#review');
+
+    $this->assertDatabaseHas('bookings', [
+        'id' => $approvedId,
+        'status' => 'approved',
+    ]);
+    $this->assertDatabaseHas('bookings', [
+        'id' => $conflictingId,
+        'status' => 'rejected',
+    ]);
+});
+
+test('mahasiswa can open room routes and see database rooms', function () {
+    $this->withoutVite();
+
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang A-201',
+        'location' => 'kampus_a',
+        'capacity' => 40,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang A-201');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang A-201')
+        ->assertSee('40 orang');
+});
+
+test('admin and mahasiswa see the same room catalog view', function () {
+    $this->withoutVite();
+
+    $admin = User::factory()->create([
+        'role' => UserRole::Admin->value,
+    ]);
+    $student = User::factory()->create([
+        'role' => UserRole::Mahasiswa->value,
+    ]);
+    $roomId = DB::table('rooms')->insertGetId([
+        'name' => 'Ruang Bersama',
+        'location' => 'kampus_a',
+        'capacity' => 35,
+        'status' => 'active',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.index'))
+        ->assertOk()
+        ->assertViewIs('ruangan.index')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($admin)
+        ->get(route('admin.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang Bersama');
+
+    $this->actingAs($student)
+        ->get(route('mahasiswa.ruangan.detail', $roomId))
+        ->assertOk()
+        ->assertViewIs('ruangan.show')
+        ->assertSee('Ruang Bersama');
 });

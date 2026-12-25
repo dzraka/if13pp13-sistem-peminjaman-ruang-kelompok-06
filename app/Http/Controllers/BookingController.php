@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
+use App\Models\Room;
 use App\UserRole;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -81,6 +82,13 @@ class BookingController extends Controller
         ]);
     }
 
+    public function create(): View
+    {
+        $rooms = Room::query()->where('status', 'active')->orderBy('name')->get();
+
+        return view('form-peminjaman', compact('rooms'));
+    }
+
     public function downloadDocument(Request $request, Booking $booking): StreamedResponse
     {
         $this->ensureCanView($request, $booking);
@@ -91,51 +99,30 @@ class BookingController extends Controller
         return $disk->download($booking->document_path, basename($booking->document_path));
     }
 
-    public function viewDocument(Request $request, Booking $booking): StreamedResponse
+    public function show(Request $request, Booking $booking): JsonResponse
     {
         $this->ensureCanView($request, $booking);
+        $booking->load(['room', 'user']);
 
-        $disk = Storage::disk('local');
-        abort_unless($disk->exists($booking->document_path), 404);
-
-        return $disk->response(
-            $booking->document_path,
-            basename($booking->document_path),
-            ['Content-Disposition' => 'inline; filename="'.basename($booking->document_path).'"'],
-        );
-    }
-
-    public function show(Request $request, Booking $booking): JsonResponse|View
-    {
-        $this->ensureCanView($request, $booking);
-
-        if ($request->expectsJson()) {
-            $booking->load(['room', 'user']);
-
-            return response()->json([
-                'id' => $booking->id,
-                'activity_name' => $booking->activity_name,
-                'activity_description' => $booking->activity_description,
-                'room' => [
-                    'id' => $booking->room?->id,
-                    'name' => $booking->room?->name,
-                    'location' => $booking->room?->location,
-                    'capacity' => $booking->room?->capacity,
-                ],
-                'start_date' => $booking->start_date,
-                'end_date' => $booking->end_date,
-                'start_time' => substr((string) $booking->start_time, 0, 5),
-                'end_time' => substr((string) $booking->end_time, 0, 5),
-                'participant_count' => $booking->participant_count,
-                'status' => $booking->status,
-                'rejection_note' => $booking->rejection_note,
-                'document_name' => basename($booking->document_path),
-            ]);
-        }
-
-        $booking->load(['room', 'user', 'statusHistories']);
-
-        return view('peminjaman-detail', compact('booking'));
+        return response()->json([
+            'id' => $booking->id,
+            'activity_name' => $booking->activity_name,
+            'activity_description' => $booking->activity_description,
+            'room' => [
+                'id' => $booking->room?->id,
+                'name' => $booking->room?->name,
+                'location' => $booking->room?->location,
+                'capacity' => $booking->room?->capacity,
+            ],
+            'start_date' => $booking->start_date,
+            'end_date' => $booking->end_date,
+            'start_time' => substr((string) $booking->start_time, 0, 5),
+            'end_time' => substr((string) $booking->end_time, 0, 5),
+            'participant_count' => $booking->participant_count,
+            'status' => $booking->status,
+            'rejection_note' => $booking->rejection_note,
+            'document_name' => basename($booking->document_path),
+        ]);
     }
 
     public function statusHistory(Request $request, Booking $booking): JsonResponse
@@ -185,7 +172,7 @@ class BookingController extends Controller
             );
         });
 
-        return redirect()->route('mahasiswa.riwayat')->with('success', 'Pengajuan peminjaman berhasil dikirim.');
+        return redirect()->to(route('mahasiswa.dashboard').'#history')->with('success', 'Pengajuan peminjaman berhasil dikirim.');
     }
 
     public function update(Request $request, Booking $booking): RedirectResponse
@@ -283,7 +270,7 @@ class BookingController extends Controller
             ]);
         });
 
-        return redirect()->route('mahasiswa.riwayat')->with('success', 'Pengajuan peminjaman berhasil dibatalkan.');
+        return redirect()->to(route('mahasiswa.dashboard').'#history')->with('success', 'Pengajuan peminjaman berhasil dibatalkan.');
     }
 
     private function ensureCanManage(Request $request, Booking $booking): void

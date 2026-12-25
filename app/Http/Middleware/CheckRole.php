@@ -21,7 +21,7 @@ class CheckRole
             return redirect()->route('login');
         }
 
-        $userRole = is_object($user->role) && isset($user->role->value) 
+        $userRole = is_object($user->role) && isset($user->role->value)
             ? $user->role->value 
             : (string) $user->role;
 
